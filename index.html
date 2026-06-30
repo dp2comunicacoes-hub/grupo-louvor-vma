@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#101827" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta name="description" content="Grupo Louvor V.M.A — App offline para louvores, hinos, avisos e exercícios do grupo de louvor." />
+  <title>Grupo Louvor V.M.A 3.1.5</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="favicon.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <noscript>Este aplicativo precisa de JavaScript ativado para funcionar.</noscript>
+  <div id="app" class="app-shell">
+    <header class="topbar" id="topbar">
+      <button class="icon-btn only-mobile" id="btnBack" title="Voltar" aria-label="Voltar">‹</button>
+      <div class="brand">
+        <img src="logo-louvor.webp" class="brand-logo app-logo" alt="Logo Louvor e Adoração" />
+        <div>
+          <strong>Grupo Louvor V.M.A</strong>
+          <span>Assembleia de Deus • Vila Maria Augusta</span>
+        </div>
+      </div>
+      <img src="logo-igreja.png" class="brand-logo church-logo" alt="Logo Vila Maria Augusta" />
+      <button class="icon-btn" id="installBtn" hidden title="Instalar app">⇩</button>
+      <button class="icon-btn" id="topAdminBtn" title="Admin" aria-label="Admin">⚙</button>
+      <button class="icon-btn" id="refreshBtn" title="Atualizar app" aria-label="Atualizar app">↻</button>
+    </header>
+
+    <main id="main" class="main" tabindex="-1"></main>
+
+    <nav class="bottom-nav" aria-label="Menu principal">
+      <button data-nav="home" class="nav-btn active"><span>⌂</span><small>Home</small></button>
+      <button data-nav="exercicios" class="nav-btn"><span>🗣</span><small>Exercícios</small></button>
+      <button data-nav="harpa" class="nav-btn"><span>H</span><small>Harpa</small></button>
+      <button data-nav="congregacionais" class="nav-btn"><span>♪</span><small>Louvores</small></button>
+      <button data-nav="comunicados" class="nav-btn"><span>!</span><small>Avisos</small></button>
+    </nav>
+  </div>
+
+  <div id="modal" class="modal" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="sync-config.js"></script>
+  <script src="seed-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
