@@ -15,3 +15,11 @@
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
 
 .service-exception{color:#a34242!important;font-weight:700!important;display:block;margin-top:4px;}
+
+/* Pix: beneficiário, banco e chave em linhas claramente identificadas. */
+.pix-bank .pix-field{display:flex;flex-direction:column;gap:4px}
+.pix-bank .pix-field + .pix-field{padding-top:11px;margin-top:9px;border-top:1px solid #e2eaf2}
+.pix-bank .pix-field span{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#67809a}
+.pix-bank .pix-field strong{font-size:16px;line-height:1.4;letter-spacing:0;color:var(--blue-dark);overflow-wrap:anywhere}
+.pix-bank .pix-field strong.pix-key{font-size:23px;letter-spacing:.01em}
+@media(max-width:390px){.pix-bank .pix-field strong.pix-key{font-size:21px}}
