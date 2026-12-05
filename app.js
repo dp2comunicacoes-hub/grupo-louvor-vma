@@ -82,6 +82,7 @@
    const ymd=t=>t.toISOString().slice(0,10).replace(/-/g,'');
    q.set('dates',ymd(new Date(startDate+'T00:00:00Z'))+'/'+ymd(last));
   }
+  if(item.recurrence)q.set('recur',item.recurrence);
   return 'https://calendar.google.com/calendar/render?'+q.toString();
  }
  function openCalendar(item){
@@ -148,7 +149,7 @@
   $set('noticeCount',notices.length+(notices.length===1?' aviso':' avisos'));
   const el=$('notices');
   if(!notices.length){el.innerHTML='<div class="empty-card">Nenhum comunicado neste período.</div>';return;}
-  el.innerHTML=notices.map(n=>'<article class="notice-card"><div class="notice-meta"><span class="notice-kind">'+escapeHtml(n.category||'Comunicado')+'</span><span class="notice-date">'+escapeHtml(shortDate(n.date))+'</span></div><h3>'+escapeHtml(n.title||'Aviso')+'</h3><p>'+escapeHtml(n.body||'')+'</p></article>').join('');
+  el.innerHTML=notices.map(n=>'<article class="notice-card"><div class="notice-meta"><span class="notice-kind">'+escapeHtml(n.category||'Comunicado')+'</span><span class="notice-date">'+escapeHtml(shortDate(n.date))+'</span></div><h3>'+escapeHtml(n.title||'Aviso')+'</h3><p>'+escapeHtml(n.body||'')+'</p>'+(n.date?'<button type="button" class="calendar-button agenda-calendar" data-notice-cal="'+escapeHtml(n.id)+'">+ Google Agenda</button>':'')+'</article>').join('');
  }
  function renderEvents(){
   if(!state)return;
@@ -173,7 +174,7 @@
   }
   const el=$('events');all.sort((a,b)=>(a.date+' '+(a.time||'')).localeCompare(b.date+' '+(b.time||'')));
   if(!all.length){el.innerHTML='<div class="empty-card">Nenhum compromisso cadastrado para este mês e categoria.</div>';return;}
-  el.innerHTML=all.map(ev=>'<article class="event-card agenda-card"><div class="event-date">'+escapeHtml(shortDate(ev.date))+(ev.endDate?' até '+escapeHtml(shortDate(ev.endDate)):'')+(ev.time?' · '+escapeHtml(prettyTime(ev.time)):'')+'</div><span class="agenda-area '+escapeHtml(ev.area)+'">'+(ev.area==='sede'?'SEDE':ev.area==='aniversarios'?'ANIVERSÁRIO':'VILA MARIA AUGUSTA')+'</span><h3>'+escapeHtml(ev.title||'Evento')+'</h3>'+(ev.body?'<p>'+escapeHtml(ev.body)+'</p>':'')+(ev.kind!=='aniversario'?'<button type="button" class="calendar-button agenda-calendar" data-event-cal="'+escapeHtml(ev.id)+'" data-occur-date="'+escapeHtml(ev.date)+'">+ Google Agenda</button>':'')+'</article>').join('');
+  el.innerHTML=all.map(ev=>'<article class="event-card agenda-card"><div class="event-date">'+escapeHtml(shortDate(ev.date))+(ev.endDate?' até '+escapeHtml(shortDate(ev.endDate)):'')+(ev.time?' · '+escapeHtml(prettyTime(ev.time)):'')+'</div><span class="agenda-area '+escapeHtml(ev.area)+'">'+(ev.area==='sede'?'SEDE':ev.area==='aniversarios'?'ANIVERSÁRIO':'VILA MARIA AUGUSTA')+'</span><h3>'+escapeHtml(ev.title||'Evento')+'</h3>'+(ev.body?'<p>'+escapeHtml(ev.body)+'</p>':'')+'<button type="button" class="calendar-button agenda-calendar" data-event-cal="'+escapeHtml(ev.id)+'" data-occur-date="'+escapeHtml(ev.date)+'">+ Google Agenda</button>'+'</article>').join('');
  }
  function maskPix(k){const digits=String(k||'').replace(/\D/g,'');return digits.length===14?digits.slice(0,2)+'.'+digits.slice(2,5)+'.'+digits.slice(5,8)+'/'+digits.slice(8,12)+'-'+digits.slice(12):k;}
  const tlv=(id,v)=>id+pad(v.length)+v;
@@ -210,18 +211,26 @@
 
  function openServiceOnCalendar(id){
   const s=allServices().find(x=>x.id===id);if(!s){toast('Culto não encontrado.');return;}
-  const upcoming=nextOccurrence(s);
-  if(!upcoming){toast('Não encontramos próxima data.');return;}
-  openCalendar(upcoming.occurrence);
+  const upcoming=nextOccurrence(s);if(!upcoming){toast('Não encontramos próxima data.');return;}
+  const recurrence=id==='dom-ceia'?'RRULE:FREQ=MONTHLY;BYDAY=2SU':'RRULE:FREQ=WEEKLY;BYDAY='+['SU','MO','TU','WE','TH','FR','SA'][Number(s.weekday)];
+  openCalendar({...upcoming.occurrence,recurrence});
  }
- function openEventOnCalendar(id){
+ function openEventOnCalendar(id,date){
   const ev=(state.events||[]).find(x=>x.id===id);
-  if(!ev){toast('Evento não encontrado.');return;}
-  openCalendar({...ev,area:ev.area||'vma',duration:90});
+  if(ev){openCalendar({...ev,area:ev.area||'vma',duration:Number(ev.duration)||90});return;}
+  const svc=allServices().find(x=>x.id===id);
+  if(svc&&date){const o=occurrenceLocal(svc,date);if(o){openCalendar(o);return;}}
+  const b=(state.birthdays||[]).find(x=>(x.id||'aniv-'+x.name)===id);
+  if(b){openCalendar({title:'Aniversário de '+b.name,date:date||agendaMonth+'-'+pad(b.day),area:'vma',body:'Lembrar de parabenizar e orar por '+b.name,recurrence:'RRULE:FREQ=YEARLY'});return;}
+  toast('Evento não encontrado.');
+ }
+ function openNoticeOnCalendar(id){
+  const n=(state.notices||[]).find(x=>x.id===id);
+  if(n&&n.date)openCalendar({title:'Aviso: '+n.title,date:n.date,area:'vma',body:n.body||''});
  }
  function setNav(id){document.querySelectorAll('.nav-item').forEach(a=>a.classList.toggle('current',a.dataset.nav===id));}
  function init(){
-  document.addEventListener('click',ev=>{const btn=ev.target.closest('[data-cal]');if(btn){openServiceOnCalendar(btn.dataset.cal);return;}const eventBtn=ev.target.closest('[data-event-cal]');if(eventBtn){openEventOnCalendar(eventBtn.dataset.eventCal);return;}const area=ev.target.closest('[data-area]');if(area){agendaArea=area.dataset.area;renderEvents();return;}const a=ev.target.closest('[data-nav]');if(a)setNav(a.dataset.nav);});
+  document.addEventListener('click',ev=>{const btn=ev.target.closest('[data-cal]');if(btn){openServiceOnCalendar(btn.dataset.cal);return;}const eventBtn=ev.target.closest('[data-event-cal]');if(eventBtn){openEventOnCalendar(eventBtn.dataset.eventCal,eventBtn.dataset.occurDate);return;}const noticeBtn=ev.target.closest('[data-notice-cal]');if(noticeBtn){openNoticeOnCalendar(noticeBtn.dataset.noticeCal);return;}const area=ev.target.closest('[data-area]');if(area){agendaArea=area.dataset.area;renderEvents();return;}const a=ev.target.closest('[data-nav]');if(a)setNav(a.dataset.nav);});
   $('copyPix').addEventListener('click',()=>copyText(state.church.pixKey).then(()=>toast('Chave Pix copiada. Confira o beneficiário no banco.')).catch(()=>toast('Não foi possível copiar. Selecione a chave manualmente.')));
   $('copyFullPix').addEventListener('click',()=>{const v=pixCode(state.church);if(v)copyText(v).then(()=>toast('Código Pix Copia e Cola copiado. Confirme os dados no banco.')).catch(()=>toast('Não foi possível copiar automaticamente.'));});
   $('closeDialog').addEventListener('click',()=>$('installDialog').close());
