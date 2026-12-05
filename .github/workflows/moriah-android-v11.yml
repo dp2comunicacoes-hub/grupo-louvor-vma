@@ -113,7 +113,7 @@ jobs:
                   title=fields.get('titulo',{}).get('stringValue','').strip()
                   body=fields.get('texto',{}).get('stringValue','').strip()
                   if not body: body=fields.get('letra',{}).get('stringValue','').strip()
-                  if not title or not body or norm(title) in seen or 'Exemplo - Louvor Congregacional' in title: continue
+                  if not title or not body or norm(title) in seen or (norm(title)=='o grito' and any(t.startswith('o grito') for t in seen)) or 'Exemplo - Louvor Congregacional' in title: continue
                   local.append(title.replace('\t',' ')+'\t'+base64.b64encode(body.encode('utf-8')).decode('ascii'));seen.add(norm(title));total+=1
               p.write_text('\n'.join(local)+'\n',encoding='utf-8')
               print(f'Congregacionais importados do site: {total}; total incorporado: {len(local)}')
@@ -138,6 +138,8 @@ jobs:
           s=s.replace(old,new)
           p.write_text(s,encoding='utf-8')
           PY
+      - name: Preservar repertorio ao importar backup anterior
+        run: python3 android-build/fix_backup_merge_v11.py
       - name: Compilar APK de teste assinado
         working-directory: android-build/generated
         run: gradle --no-daemon --stacktrace assembleDebug
