@@ -261,7 +261,8 @@
    if(event.active===false||event.area==='sede'||!event.date)continue;
    if(event.date<=w.end&&String(event.endDate||event.date)>=w.start)all.push({...event,kind:'evento',area:'vma'});
   }
-  return all.filter(x=>x.date<=w.end&&String(x.endDate||x.date)>=w.start)
+  const today=brazilToday();
+  return all.filter(x=>x.date<=w.end&&String(x.endDate||x.date)>=today)
    .sort((x,y)=>(x.date+' '+(x.time||'')).localeCompare(y.date+' '+(y.time||'')));
  }
  function renderServices(){
