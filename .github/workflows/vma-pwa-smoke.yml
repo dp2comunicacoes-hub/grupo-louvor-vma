@@ -22,6 +22,9 @@ jobs:
           assert s.get('church',{}).get('name')
           assert len(s['services'])==4
           assert s['church']['pixKey']=='62900964000143'
+          assert s['version']>=2, 'A API está servindo o arquivo antigo em vez do armazenamento vivo'
+          assert any(n['title']=='Não haverá EBD' for n in s['notices']), 'Aviso não foi atualizado online'
+          print('OK: comunicado de 06/12 publicado online')
           print('OK: Igreja, 4 cultos e Pix disponíveis online')
           PY
       - name: Conferir que admin requer senha
