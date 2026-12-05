@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "version": 4,
-  "updatedAt": "2026-12-05T15:08:01.677Z",
+  "version": 5,
+  "updatedAt": "2026-12-05T17:07:42.779Z",
   "church": {
     "name": "Assembleia de Deus — Vila Maria Augusta",
     "ministry": "Igreja Evangélica Assembleia de Deus em São Miguel Paulista",
@@ -12,7 +12,8 @@
     "pixMerchantName": "",
     "pixMerchantCity": "ITAQUAQUECETUBA",
     "pixVerified": false,
-    "welcome": "Seja bem-vindo à nossa igreja! Acompanhe os cultos, comunicados e eventos da congregação."
+    "welcome": "Seja bem-vindo à nossa igreja! Acompanhe os cultos, comunicados e eventos da congregação.",
+    "pixDisplayName": "Igreja Evangélica Assembléia de Deus em São Miguel Paulista"
   },
   "services": [
     {
