@@ -87,9 +87,11 @@
  }
  function openCalendar(item){
   if(!item||!item.date)return;
-  // Google Calendar editor, never a download. The user must confirm Save.
-  const link=document.createElement('a');link.href=googleCalendarLink(item);link.target='_blank';link.rel='noopener noreferrer';document.body.appendChild(link);link.click();link.remove();
-  toast('Google Agenda aberto. Confira e toque em Salvar; ative os alertas no Google Agenda.');
+  // No celular, abrir diretamente: permite ao sistema encaminhar para o app do Google Agenda
+  // e evita a nova janela de navegador com visualização de desktop.
+  const mobile=(navigator.userAgentData&&navigator.userAgentData.mobile)||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  const link=document.createElement('a');link.href=googleCalendarLink(item);link.target=mobile?'_self':'_blank';link.rel='noopener noreferrer';document.body.appendChild(link);link.click();link.remove();
+  if(!mobile)toast('Google Agenda aberto. Confira e toque em Salvar; ative os alertas no Google Agenda.');
  }
  function noticeTodaySummary(){
   const today=brazilToday(),ym=today.slice(0,7),events=[];
