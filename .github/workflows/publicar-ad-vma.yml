@@ -1,0 +1,53 @@
+name: AD Vila Maria Augusta - publicar conteudo autorizado
+on:
+  issues:
+    types: [opened]
+permissions:
+  contents: write
+  issues: write
+concurrency:
+  group: ad-vma-publicacao
+  cancel-in-progress: false
+jobs:
+  publicar:
+    if: github.event.issue.user.login == 'dp2comunicacoes-hub' && startsWith(github.event.issue.title, '[AD-VMA] ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validar solicitacao e publicar arquivos
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = 'dp2comunicacoes-hub';
+            const repo = 'grupo-louvor-vma';
+            const ref = 'ad-vma-igreja';
+            const path = 'data/site.json';
+            const issue = context.payload.issue;
+            if (issue.user.login !== owner) throw new Error('Somente o proprietário autorizado pode publicar.');
+            const body = issue.body || '';
+            const match = body.match(/<!--AD_VMA_JSON_START-->\s*([\s\S]*?)\s*<!--AD_VMA_JSON_END-->/);
+            if (!match) throw new Error('A solicitação não contém o conteúdo esperado.');
+            if (Buffer.byteLength(match[1], 'utf8') > 90000) throw new Error('Conteúdo excede o limite permitido.');
+            const data = JSON.parse(match[1]);
+            if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error('Documento inválido.');
+            if (!data.church || !Array.isArray(data.services) || !Array.isArray(data.notices) || !Array.isArray(data.events)) throw new Error('Estrutura da igreja incompleta.');
+            if (data.services.length > 25 || data.notices.length > 100 || data.events.length > 100) throw new Error('Quantidade de registros excedida.');
+            if (!data.services.every(x => x && typeof x.title === 'string' && x.title.length > 0 && x.title.length < 130 && Number.isInteger(Number(x.weekday)) && +x.weekday >= 0 && +x.weekday <= 6 && /^\d{2}:\d{2}$/.test(x.time))) throw new Error('Cultos inválidos.');
+            if (!data.notices.every(x => x && typeof x.title === 'string' && x.title.length > 0 && x.title.length < 150 && typeof x.body === 'string' && x.body.length < 6000)) throw new Error('Comunicados inválidos.');
+            if (!data.events.every(x => x && typeof x.title === 'string' && x.title.length < 150 && typeof x.body === 'string' && x.body.length < 6000)) throw new Error('Eventos inválidos.');
+            if (!/^\d{14}$/.test(String(data.church.pixKey || '').replace(/\D/g, ''))) throw new Error('Chave Pix inválida.');
+            const currentFile = await github.rest.repos.getContent({owner, repo, path, ref});
+            const source = JSON.parse(Buffer.from(currentFile.data.content, 'base64').toString('utf8'));
+            if (!Number.isSafeInteger(data.version) || data.version !== source.version) {
+              await github.rest.issues.createComment({owner, repo, issue_number: issue.number,
+                body: '⚠️ A publicação não foi aplicada porque existe uma versão mais recente dos dados. Abra novamente o painel da igreja, recarregue e publique outra vez.'});
+              throw new Error('Versão desatualizada; não sobrescrever o trabalho recente.');
+            }
+            const updated = {...data, version: source.version+1, updatedAt: new Date().toISOString()};
+            const serialized = JSON.stringify(updated, null, 2) + '\n';
+            await github.rest.repos.createOrUpdateFileContents({owner, repo, path, branch: ref, sha: currentFile.data.sha,
+              message: 'AD VMA: atualizar cultos e comunicados (solicitação #' + issue.number + ')',
+              content: Buffer.from(serialized, 'utf8').toString('base64')});
+            await github.rest.issues.createComment({owner, repo, issue_number: issue.number,
+              body: '✅ **Publicado!** Os avisos e cultos já foram atualizados no GitHub. Os celulares recebem as novidades quando estiverem conectados. [Abrir aplicativo](https://ad-vila-maria-augusta.vercel.app/).'});
+            await github.rest.issues.update({owner, repo, issue_number: issue.number, state:'closed'});
