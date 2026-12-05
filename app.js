@@ -31,7 +31,7 @@
    return {...w,weekly:true,months:[...new Set([w.start.slice(0,7),w.end.slice(0,7)])]};
   }
   const [year,month]=agendaMonth.split('-').map(Number);
-  if(!year||month<1||month>12)return agendaPeriod();
+  if(!year||month<1||month>12){const w=currentWeekRange();return {...w,weekly:true,months:[...new Set([w.start.slice(0,7),w.end.slice(0,7)])]};}
   const days=new Date(Date.UTC(year,month,0)).getUTCDate();
   return {start:agendaMonth+'-01',end:agendaMonth+'-'+pad(days),weekly:false,months:[agendaMonth]};
  }
