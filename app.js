@@ -82,63 +82,6 @@
   const top=showAll?'<option value="todos">Todos os meses</option>':'';
   return top+opts.map(x=>'<option value="'+x+'"'+(selected===x?' selected':'')+'>'+escapeHtml(monthLabel(x))+'</option>').join('');
  }
- function googleCalendarLink(item){
-  const startDate=String(item.date||'').slice(0,10),endDate=String(item.endDate||item.date||'').slice(0,10);
-  const [y,m,d]=startDate.split('-').map(Number);
-  const q=new URLSearchParams({action:'TEMPLATE',text:item.title+' — AD '+(item.area==='sede'?'São Miguel Paulista - Sede':'Vila Maria Augusta'),details:(item.body||'')+'\nAgenda informativa da igreja. Confirme o lembrete nas configurações do Google Agenda.',location:item.area==='sede'?'Assembleia de Deus em São Miguel Paulista — Sede':state.church.address||''});
-  if(item.time){
-   const [hh,mm]=item.time.split(':').map(Number),start=new Date(Date.UTC(y,m-1,d,hh+3,mm));
-   const end=new Date(start.getTime()+Math.max(30,Number(item.duration)||90)*60000);
-   const g=x=>x.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
-   q.set('dates',g(start)+'/'+g(end));q.set('ctz','America/Sao_Paulo');
-  }else{
-   const last=new Date(endDate+'T00:00:00Z');last.setUTCDate(last.getUTCDate()+1);
-   const ymd=t=>t.toISOString().slice(0,10).replace(/-/g,'');
-   q.set('dates',ymd(new Date(startDate+'T00:00:00Z'))+'/'+ymd(last));
-  }
-  if(item.recurrence)q.set('recur',item.recurrence);
-  return 'https://calendar.google.com/calendar/render?'+q.toString();
- }
- function androidCalendarIntent(item){
-  const parts=String(item.date||'').slice(0,10).split('-').map(Number);
-  const [year,month,day]=parts;
-  const hasTime=!!item.time;
-  const [hour,minute]=hasTime?item.time.split(':').map(Number):[0,0];
-  const start=Date.UTC(year,month-1,day,hour+(hasTime?3:0),minute);
-  let end;
-  if(hasTime){
-   end=start+Math.max(30,Number(item.duration)||90)*60000;
-  }else{
-   const last=String(item.endDate||item.date||'').slice(0,10).split('-').map(Number);
-   end=Date.UTC(last[0],last[1]-1,last[2]+1);
-  }
-  const encode=x=>encodeURIComponent(String(x||''));
-  const area=item.area==='sede'?'São Miguel Paulista - Sede':'Vila Maria Augusta';
-  const title=item.title+' — AD '+area;
-  const location=item.area==='sede'?'Assembleia de Deus em São Miguel Paulista — Sede':state.church.address||'';
-  const fields=[
-   'scheme=content','action=android.intent.action.INSERT','type=vnd.android.cursor.dir/event',
-   'package=com.google.android.calendar',
-   'S.title='+encode(title),'S.description='+encode((item.body||'')+'\\nAgenda informativa da igreja.'),
-   'S.eventLocation='+encode(location),
-   'l.beginTime='+start,'l.endTime='+end,'B.allDay='+(!hasTime)
-  ];
-  if(item.recurrence)fields.push('S.rrule='+encode(item.recurrence.replace(/^RRULE:/,'')));
-  fields.push('S.browser_fallback_url='+encode(googleCalendarLink(item)));
-  return 'intent://com.android.calendar/events#Intent;'+fields.join(';')+';end';
- }
- function openCalendar(item){
-  if(!item||!item.date)return;
-  // Android: solicitar diretamente ao Google Agenda instalado que crie o evento.
-  // Se o navegador impedir a integração nativa, usar o editor web como alternativa.
-  if(/Android/i.test(navigator.userAgent)){
-   window.location.href=androidCalendarIntent(item);
-   return;
-  }
-  const mobile=(navigator.userAgentData&&navigator.userAgentData.mobile)||/iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-  const link=document.createElement('a');link.href=googleCalendarLink(item);link.target=mobile?'_self':'_blank';link.rel='noopener noreferrer';document.body.appendChild(link);link.click();link.remove();
-  if(!mobile)toast('Google Agenda aberto. Confira e toque em Salvar; ative os alertas no Google Agenda.');
- }
  function todayItems(){
   if(!state)return [];
   const today=brazilToday(),day=new Date(today+'T12:00:00Z').getUTCDay(),items=[];
@@ -249,7 +192,7 @@
   const r=allUpcomingServices()[0];
   if(!r){el.innerHTML='<div class="empty-card">Programação ainda não cadastrada.</div>';return;}
   const d=r.dt,s=r.service;const label=WEEK[d.getUTCDay()];const day=d.getUTCDate(),month=MONTH[d.getUTCMonth()];
-  el.innerHTML='<div class="next-main"><div class="next-date"><span class="day">'+day+'</span><span class="month">'+month.slice(0,3).toUpperCase()+'</span></div><div class="next-meta"><span class="next-weekday">'+escapeHtml(label)+'</span><strong>'+escapeHtml(s.title)+'</strong><p>◷ &nbsp;'+escapeHtml(prettyTime(s.time))+' &nbsp;·&nbsp; Vila Maria Augusta</p></div></div><div class="next-bottom"><span>Você é nosso convidado!</span><button class="small-button" type="button" data-cal="'+escapeHtml(s.id)+'">+ Google Agenda</button></div>';
+  el.innerHTML='<div class="next-main"><div class="next-date"><span class="day">'+day+'</span><span class="month">'+month.slice(0,3).toUpperCase()+'</span></div><div class="next-meta"><span class="next-weekday">'+escapeHtml(label)+'</span><strong>'+escapeHtml(s.title)+'</strong><p>◷ &nbsp;'+escapeHtml(prettyTime(s.time))+' &nbsp;·&nbsp; Vila Maria Augusta</p></div></div><div class="next-bottom"><span>Você é nosso convidado!</span></div>';
  }
  function weekEventsVMA(){
   if(!state)return [];
@@ -275,7 +218,7 @@
    const dateText=weekday+', '+shortDate(ev.date);
    const time=ev.time?prettyTime(ev.time):'Horário a confirmar';
    const description=ev.kind==='evento'?(ev.body||''):'';
-   return '<article class="home-week-card"><div class="home-week-date">'+escapeHtml(dateText)+'</div><h3>'+escapeHtml(ev.title||'Culto')+'</h3><div class="home-week-time">◷ '+escapeHtml(time)+'</div>'+(description?'<p>'+escapeHtml(description)+'</p>':'')+(ev.endDate&&ev.endDate!==ev.date?'<small>Até '+escapeHtml(shortDate(ev.endDate))+'</small>':'')+'<button type="button" class="calendar-button" data-event-cal="'+escapeHtml(ev.id)+'" data-occur-date="'+escapeHtml(ev.date)+'">+ Google Agenda</button></article>';
+   return '<article class="home-week-card"><div class="home-week-date">'+escapeHtml(dateText)+'</div><h3>'+escapeHtml(ev.title||'Culto')+'</h3><div class="home-week-time">◷ '+escapeHtml(time)+'</div>'+(description?'<p>'+escapeHtml(description)+'</p>':'')+(ev.endDate&&ev.endDate!==ev.date?'<small>Até '+escapeHtml(shortDate(ev.endDate))+'</small>':'')+'</article>';
   }).join('');
  }
  function renderNotices(){
@@ -284,7 +227,7 @@
   $set('noticeCount',notices.length+(notices.length===1?' aviso':' avisos'));
   const el=$('notices');if(!el)return;
   if(!notices.length){el.innerHTML='<div class="empty-card">Nenhum aviso cadastrado para esta semana.</div>';return;}
-  el.innerHTML=notices.map(n=>'<article class="notice-card"><div class="notice-meta"><span class="notice-kind">'+escapeHtml(n.category||'Aviso')+'</span><span class="notice-date">'+escapeHtml(shortDate(n.date))+'</span></div><h3>'+escapeHtml(n.title||'Aviso')+'</h3><p>'+escapeHtml(n.body||'')+'</p>'+(n.date?'<button type="button" class="calendar-button agenda-calendar" data-notice-cal="'+escapeHtml(n.id)+'">+ Google Agenda</button>':'')+'</article>').join('');
+  el.innerHTML=notices.map(n=>'<article class="notice-card"><div class="notice-meta"><span class="notice-kind">'+escapeHtml(n.category||'Aviso')+'</span><span class="notice-date">'+escapeHtml(shortDate(n.date))+'</span></div><h3>'+escapeHtml(n.title||'Aviso')+'</h3><p>'+escapeHtml(n.body||'')+'</p>'+'</article>').join('');
  }
  function birthdayEntries(start,end){
   const list=[],months=[...new Set([start.slice(0,7),end.slice(0,7)])];
@@ -347,7 +290,7 @@
   const filtered=all.filter(e=>e.date<=period.end&&String(e.endDate||e.date)>=period.start);
   filtered.sort((a,b)=>(a.date+' '+(a.time||'')).localeCompare(b.date+' '+(b.time||'')));
   if(!filtered.length){el.innerHTML='<div class="empty-card">Nenhuma programação '+(period.weekly?'nesta semana':'neste mês')+' para '+(agendaArea==='aniversarios'?'aniversariantes':agendaArea==='sede'?'a Sede':'Vila Maria Augusta')+'. Selecione outro período para consultar.</div>';return;}
-  el.innerHTML=filtered.map(ev=>'<article class="event-card agenda-card"><div class="event-date">'+escapeHtml(shortDate(ev.date))+(ev.endDate?' até '+escapeHtml(shortDate(ev.endDate)):'')+(ev.time?' · '+escapeHtml(prettyTime(ev.time)):'')+'</div><span class="agenda-area '+escapeHtml(ev.area)+'">'+(ev.area==='sede'?'SEDE':ev.area==='aniversarios'?'ANIVERSÁRIO':'VILA MARIA AUGUSTA')+'</span><h3>'+escapeHtml(ev.title||'Evento')+'</h3>'+(ev.body?'<p>'+escapeHtml(ev.body)+'</p>':'')+'<button type="button" class="calendar-button agenda-calendar" data-event-cal="'+escapeHtml(ev.id)+'" data-occur-date="'+escapeHtml(ev.date)+'">+ Google Agenda</button>'+'</article>').join('');
+  el.innerHTML=filtered.map(ev=>'<article class="event-card agenda-card"><div class="event-date">'+escapeHtml(shortDate(ev.date))+(ev.endDate?' até '+escapeHtml(shortDate(ev.endDate)):'')+(ev.time?' · '+escapeHtml(prettyTime(ev.time)):'')+'</div><span class="agenda-area '+escapeHtml(ev.area)+'">'+(ev.area==='sede'?'SEDE':ev.area==='aniversarios'?'ANIVERSÁRIO':'VILA MARIA AUGUSTA')+'</span><h3>'+escapeHtml(ev.title||'Evento')+'</h3>'+(ev.body?'<p>'+escapeHtml(ev.body)+'</p>':'')+'</article>').join('');
  }
  function maskPix(k){const digits=String(k||'').replace(/\D/g,'');return digits.length===14?digits.slice(0,2)+'.'+digits.slice(2,5)+'.'+digits.slice(5,8)+'/'+digits.slice(8,12)+'-'+digits.slice(12):k;}
  const tlv=(id,v)=>id+pad(v.length)+v;
@@ -382,28 +325,9 @@
   return new Promise((resolve,reject)=>{const el=document.createElement('textarea');el.value=value;el.setAttribute('readonly','');el.style.position='fixed';el.style.opacity='0';document.body.appendChild(el);el.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}document.body.removeChild(el);ok?resolve():reject(new Error('Copiar indisponível'));});
  }
 
- function openServiceOnCalendar(id){
-  const s=allServices().find(x=>x.id===id);if(!s){toast('Culto não encontrado.');return;}
-  const upcoming=nextOccurrence(s);if(!upcoming){toast('Não encontramos próxima data.');return;}
-  const recurrence=id==='dom-ceia'?'RRULE:FREQ=MONTHLY;BYDAY=2SU':'RRULE:FREQ=WEEKLY;BYDAY='+['SU','MO','TU','WE','TH','FR','SA'][Number(s.weekday)];
-  openCalendar({...upcoming.occurrence,recurrence});
- }
- function openEventOnCalendar(id,date){
-  const ev=(state.events||[]).find(x=>x.id===id);
-  if(ev){openCalendar({...ev,area:ev.area||'vma',duration:Number(ev.duration)||90});return;}
-  const svc=allServices().find(x=>x.id===id);
-  if(svc&&date){const o=occurrenceLocal(svc,date);if(o){openCalendar(o);return;}}
-  const b=(state.birthdays||[]).find(x=>(x.id||'aniv-'+x.name)===id);
-  if(b){openCalendar({title:'Aniversário de '+b.name,date:date||agendaMonth+'-'+pad(b.day),area:'vma',body:'Lembrar de parabenizar e orar por '+b.name,recurrence:'RRULE:FREQ=YEARLY'});return;}
-  toast('Evento não encontrado.');
- }
- function openNoticeOnCalendar(id){
-  const n=(state.notices||[]).find(x=>x.id===id);
-  if(n&&n.date)openCalendar({title:'Aviso: '+n.title,date:n.date,area:'vma',body:n.body||''});
- }
  function setNav(id){document.querySelectorAll('.nav-item').forEach(a=>a.classList.toggle('current',a.dataset.nav===id));}
  function init(){
-  document.addEventListener('click',ev=>{const btn=ev.target.closest('[data-cal]');if(btn){openServiceOnCalendar(btn.dataset.cal);return;}const eventBtn=ev.target.closest('[data-event-cal]');if(eventBtn){openEventOnCalendar(eventBtn.dataset.eventCal,eventBtn.dataset.occurDate);return;}const noticeBtn=ev.target.closest('[data-notice-cal]');if(noticeBtn){openNoticeOnCalendar(noticeBtn.dataset.noticeCal);return;}const area=ev.target.closest('[data-area]');if(area){agendaArea=area.dataset.area;agendaMonth='semana';renderEvents();return;}const a=ev.target.closest('[data-nav]');if(a)setNav(a.dataset.nav);maybeChimeToday();});
+  document.addEventListener('click',ev=>{const area=ev.target.closest('[data-area]');if(area){agendaArea=area.dataset.area;agendaMonth='semana';renderEvents();return;}const a=ev.target.closest('[data-nav]');if(a)setNav(a.dataset.nav);maybeChimeToday();});
   $('copyPix').addEventListener('click',()=>copyText(state.church.pixKey).then(()=>toast('Chave Pix copiada. Confira o beneficiário no banco.')).catch(()=>toast('Não foi possível copiar. Selecione a chave manualmente.')));
   $('copyFullPix').addEventListener('click',()=>{const v=pixCode(state.church);if(v)copyText(v).then(()=>toast('Código Pix Copia e Cola copiado. Confirme os dados no banco.')).catch(()=>toast('Não foi possível copiar automaticamente.'));});
   $('closeDialog').addEventListener('click',()=>$('installDialog').close());
