@@ -7,7 +7,7 @@
  const WEEK=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
  const MONTH=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
  let state=null, toastTimer=null, installPrompt=null, lastFetch=0, soundActivated=false;
- let agendaArea='vma',agendaMonth='semana',noticeMonth='todos';
+ let agendaArea='vma',agendaMonth='semana',noticeMonth='todos',birthdayView='semana',birthdayMonth='';
  const escapeHtml=s=>String(s==null?'':s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  const validConfig=x=>!!(x&&x.church&&typeof x.church.pixKey==='string'&&Array.isArray(x.services)&&Array.isArray(x.notices)&&Array.isArray(x.events));
  const $set=(id,text)=>{const el=$(id);if(el)el.textContent=String(text||'');};
@@ -245,13 +245,28 @@
  }
  function renderHomeBirthdays(){
   if(!state)return;
-  const w=currentWeekRange(),n=nowBrazil(),ym=localDate(n.y,n.mo,1).slice(0,7),last=new Date(Date.UTC(n.y,n.mo,0)).getUTCDate();
-  const week=birthdayEntries(w.start,w.end),month=birthdayEntries(ym+'-01',ym+'-'+pad(last));
-  $set('birthdayWeekCaption','De '+shortDate(w.start)+' a '+shortDate(w.end));
-  $set('birthdayMonthCaption',monthLabel(ym));
+  const w=currentWeekRange(),n=nowBrazil(),current=localDate(n.y,n.mo,1).slice(0,7);
+  const permitted=['2026-12'];for(let m=1;m<=12;m++)permitted.push(localDate(2027,m,1).slice(0,7));
+  if(!permitted.includes(birthdayMonth))birthdayMonth=permitted.includes(current)?current:permitted[permitted.length-1];
+  const [year,month]=birthdayMonth.split('-').map(Number);
+  const last=new Date(Date.UTC(year,month,0)).getUTCDate();
+  const week=birthdayEntries(w.start,w.end),monthly=birthdayEntries(birthdayMonth+'-01',birthdayMonth+'-'+pad(last));
+  const inWeek=birthdayView==='semana';
+  const tabs=document.querySelectorAll('[data-birthday-view]');
+  tabs.forEach(btn=>{
+   const selected=btn.dataset.birthdayView===birthdayView;
+   btn.classList.toggle('selected',selected);
+   btn.setAttribute('aria-pressed',String(selected));
+  });
+  const picker=$('birthdayMonth');
+  if(picker){picker.innerHTML=makeMonthOptions(birthdayMonth,false);picker.value=birthdayMonth;}
+  if($('birthdayMonthTools'))$('birthdayMonthTools').classList.toggle('hidden',inWeek);
+  if($('birthdaysWeek'))$('birthdaysWeek').classList.toggle('hidden',!inWeek);
+  if($('birthdaysMonth'))$('birthdaysMonth').classList.toggle('hidden',inWeek);
+  $set('birthdayPeriodCaption',inWeek?'De '+shortDate(w.start)+' a '+shortDate(w.end):'Aniversariantes de '+monthLabel(birthdayMonth));
   const item=b=>'<div class="birthday-row"><span class="birthday-day">'+escapeHtml(shortDate(b.date).slice(0,5))+'</span><strong>'+escapeHtml(b.name)+'</strong></div>';
   if($('birthdaysWeek'))$('birthdaysWeek').innerHTML=week.length?week.map(item).join(''):'<div class="empty-card">Nenhum aniversariante nesta semana.</div>';
-  if($('birthdaysMonth'))$('birthdaysMonth').innerHTML=month.length?month.map(item).join(''):'<div class="empty-card">Nenhum aniversariante neste mês.</div>';
+  if($('birthdaysMonth'))$('birthdaysMonth').innerHTML=monthly.length?monthly.map(item).join(''):'<div class="empty-card">Nenhum aniversariante neste mês.</div>';
  }
  function renderEvents(){
   if(!state)return;
@@ -273,24 +288,11 @@
    if(agendaArea!==area)continue;
    if(ev.date&&ev.date<=period.end&&String(ev.endDate||ev.date)>=period.start)all.push({...ev,area,kind:'evento'});
   }
-  if(agendaArea==='aniversarios'){
-   for(const b of state.birthdays||[]){
-    if(b.active===false)continue;
-    for(const month of period.months){
-     if(+b.month!==+month.slice(5,7))continue;
-     const [year,mo]=month.split('-').map(Number);
-     const day=Number(b.day);
-     if(!day||day>new Date(Date.UTC(year,mo,0)).getUTCDate())continue;
-     const date=month+'-'+pad(day);
-     if(date>=period.start&&date<=period.end)all.push({id:b.id||'aniv-'+b.name,date,title:'Aniversário: '+b.name,area:'aniversarios',kind:'aniversario',body:'Parabéns!',time:'',active:true});
-    }
-   }
-  }
   const el=$('events');
   const filtered=all.filter(e=>e.date<=period.end&&String(e.endDate||e.date)>=period.start);
   filtered.sort((a,b)=>(a.date+' '+(a.time||'')).localeCompare(b.date+' '+(b.time||'')));
-  if(!filtered.length){el.innerHTML='<div class="empty-card">Nenhuma programação '+(period.weekly?'nesta semana':'neste mês')+' para '+(agendaArea==='aniversarios'?'aniversariantes':agendaArea==='sede'?'a Sede':'Vila Maria Augusta')+'. Selecione outro período para consultar.</div>';return;}
-  el.innerHTML=filtered.map(ev=>'<article class="event-card agenda-card"><div class="event-date">'+escapeHtml(shortDate(ev.date))+(ev.endDate?' até '+escapeHtml(shortDate(ev.endDate)):'')+(ev.time?' · '+escapeHtml(prettyTime(ev.time)):'')+'</div><span class="agenda-area '+escapeHtml(ev.area)+'">'+(ev.area==='sede'?'SEDE':ev.area==='aniversarios'?'ANIVERSÁRIO':'VILA MARIA AUGUSTA')+'</span><h3>'+escapeHtml(ev.title||'Evento')+'</h3>'+(ev.body?'<p>'+escapeHtml(ev.body)+'</p>':'')+'</article>').join('');
+  if(!filtered.length){el.innerHTML='<div class="empty-card">Nenhuma programação '+(period.weekly?'nesta semana':'neste mês')+' para '+(agendaArea==='sede'?'a Sede':'Vila Maria Augusta')+'. Selecione outro período para consultar.</div>';return;}
+  el.innerHTML=filtered.map(ev=>'<article class="event-card agenda-card"><div class="event-date">'+escapeHtml(shortDate(ev.date))+(ev.endDate?' até '+escapeHtml(shortDate(ev.endDate)):'')+(ev.time?' · '+escapeHtml(prettyTime(ev.time)):'')+'</div><span class="agenda-area '+escapeHtml(ev.area)+'">'+(ev.area==='sede'?'SEDE':'VILA MARIA AUGUSTA')+'</span><h3>'+escapeHtml(ev.title||'Evento')+'</h3>'+(ev.body?'<p>'+escapeHtml(ev.body)+'</p>':'')+'</article>').join('');
  }
  function maskPix(k){const digits=String(k||'').replace(/\D/g,'');return digits.length===14?digits.slice(0,2)+'.'+digits.slice(2,5)+'.'+digits.slice(5,8)+'/'+digits.slice(8,12)+'-'+digits.slice(12):k;}
  const tlv=(id,v)=>id+pad(v.length)+v;
@@ -327,11 +329,12 @@
 
  function setNav(id){document.querySelectorAll('.nav-item').forEach(a=>a.classList.toggle('current',a.dataset.nav===id));}
  function init(){
-  document.addEventListener('click',ev=>{const area=ev.target.closest('[data-area]');if(area){agendaArea=area.dataset.area;agendaMonth='semana';renderEvents();return;}const a=ev.target.closest('[data-nav]');if(a)setNav(a.dataset.nav);maybeChimeToday();});
+  document.addEventListener('click',ev=>{const birthdayTab=ev.target.closest('[data-birthday-view]');if(birthdayTab){birthdayView=birthdayTab.dataset.birthdayView;renderHomeBirthdays();return;}const area=ev.target.closest('[data-area]');if(area){agendaArea=area.dataset.area;agendaMonth='semana';renderEvents();return;}const a=ev.target.closest('[data-nav]');if(a)setNav(a.dataset.nav);maybeChimeToday();});
   $('copyPix').addEventListener('click',()=>copyText(state.church.pixKey).then(()=>toast('Chave Pix copiada. Confira o beneficiário no banco.')).catch(()=>toast('Não foi possível copiar. Selecione a chave manualmente.')));
   $('copyFullPix').addEventListener('click',()=>{const v=pixCode(state.church);if(v)copyText(v).then(()=>toast('Código Pix Copia e Cola copiado. Confirme os dados no banco.')).catch(()=>toast('Não foi possível copiar automaticamente.'));});
   $('closeDialog').addEventListener('click',()=>$('installDialog').close());
   $('agendaMonth').addEventListener('change',e=>{agendaMonth=e.target.value;renderEvents();});
+  $('birthdayMonth').addEventListener('change',e=>{birthdayMonth=e.target.value;birthdayView='mes';renderHomeBirthdays();});
   $('enableAlerts').addEventListener('click',requestAppAlerts);
   $('testAlertSound').addEventListener('click',()=>{soundActivated=true;playReminderTone();toast('Som de teste reproduzido (se o aparelho permitir áudio).');});
   document.addEventListener('pointerdown',()=>{soundActivated=true;}, {passive:true});
