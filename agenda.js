@@ -196,6 +196,7 @@ function captureClick(ev){
  else if(el.hasAttribute('data-birthday-cal'))addBirthday(+el.dataset.birthdayCal);
  else addEvent(+el.dataset.calendarIndex,el.dataset.calendarType);
 }
+window.VMAAgenda={addService:addService};
 function start(){
  readPrivate();readData();setupUI();
  document.addEventListener('click',captureClick,true);
