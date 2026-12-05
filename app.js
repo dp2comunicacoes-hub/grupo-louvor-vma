@@ -7,7 +7,7 @@
  const WEEK=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
  const MONTH=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
  let state=null, toastTimer=null, installPrompt=null, lastFetch=0;
- let agendaArea='todos',agendaMonth='',noticeMonth='todos';
+ let agendaArea='vma',agendaMonth='',noticeMonth='todos';
  const escapeHtml=s=>String(s==null?'':s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  const validConfig=x=>!!(x&&x.church&&typeof x.church.pixKey==='string'&&Array.isArray(x.services)&&Array.isArray(x.notices)&&Array.isArray(x.events));
  const $set=(id,text)=>{const el=$(id);if(el)el.textContent=String(text||'');};
