@@ -155,7 +155,7 @@
    items.push({...e,area:e.area==='sede'?'sede':'vma',kind:'evento'});
   }
   for(const b of state.birthdays||[]){
-   if(b.active!==false||+b.month!==Number(today.slice(5,7))||+b.day!==Number(today.slice(8,10)))continue;
+   if(b.active===false||+b.month!==Number(today.slice(5,7))||+b.day!==Number(today.slice(8,10)))continue;
    items.push({title:'Aniversário de '+b.name,kind:'aniversario',area:'aniversarios',date:today,time:''});
   }
   for(const n of state.notices||[]){
