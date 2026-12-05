@@ -19,7 +19,10 @@
   const day=today.getUTCDay(),hr=(service.time||'19:30').split(':').map(Number);
   let extra=((Number(service.weekday)-day)+7)%7;
   if(extra===0&&(hr[0]*60+hr[1])<=n.h*60+n.mi)extra=7;
-  const next=new Date(Date.UTC(n.y,n.mo-1,n.d+extra,hr[0],hr[1]));
+  const cancelled=String(service.skipDate||'');
+  let next=new Date(Date.UTC(n.y,n.mo-1,n.d+extra,hr[0],hr[1]));
+  const localDay=[next.getUTCFullYear(),pad(next.getUTCMonth()+1),pad(next.getUTCDate())].join('-');
+  if(cancelled&&cancelled===localDay)next=new Date(next.getTime()+7*86400000);
   return {service,utc:next.getTime(),dt:next};
  }
  function pad(n){return String(n).padStart(2,'0');}
@@ -36,7 +39,7 @@
  function renderServices(){
   const el=$('services');if(!el||!state)return;
   const list=state.services.slice().sort((a,b)=>{if(a.weekday!==b.weekday)return ((a.weekday+6)%7)-((b.weekday+6)%7);return a.time.localeCompare(b.time);});
-  el.innerHTML=list.map(s=>'<article class="service-card"><div class="service-day"><span>'+escapeHtml(WEEK[s.weekday].slice(0,3).toUpperCase())+'</span><span>'+escapeHtml(prettyTime(s.time))+'</span></div><div class="service-info"><strong>'+escapeHtml(s.title)+'</strong><small>'+escapeHtml(WEEK[s.weekday])+' · '+escapeHtml(prettyTime(s.time))+'</small></div><button type="button" class="calendar-button" data-cal="'+escapeHtml(s.id)+'" aria-label="Adicionar '+escapeHtml(s.title)+' ao calendário">+ Agenda</button></article>').join('');
+  el.innerHTML=list.map(s=>'<article class="service-card"><div class="service-day"><span>'+escapeHtml(WEEK[s.weekday].slice(0,3).toUpperCase())+'</span><span>'+escapeHtml(prettyTime(s.time))+'</span></div><div class="service-info"><strong>'+escapeHtml(s.title)+'</strong><small>'+escapeHtml(WEEK[s.weekday])+' · '+escapeHtml(prettyTime(s.time))+'</small>'+(s.skipDate?'<small class=service-exception>Sem culto em '+escapeHtml(shortDate(s.skipDate))+'</small>':'')+'</div><button type="button" class="calendar-button" data-cal="'+escapeHtml(s.id)+'" aria-label="Adicionar '+escapeHtml(s.title)+' ao calendário">+ Agenda</button></article>').join('');
  }
  function renderNotices(){
   if(!state)return;const el=$('notices'),notices=state.notices.filter(x=>x.active!==false).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
