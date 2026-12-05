@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "version": 5,
-  "updatedAt": "2026-12-05T17:07:42.779Z",
+  "version": 6,
+  "updatedAt": "2026-12-05T18:00:00Z",
   "church": {
     "name": "Assembleia de Deus — Vila Maria Augusta",
     "ministry": "Igreja Evangélica Assembleia de Deus em São Miguel Paulista",
@@ -47,7 +47,11 @@
       "time": "18:30",
       "duration": 120,
       "title": "Culto da Família",
-      "description": "Domingo • 18h30"
+      "description": "Domingo às 18h30; exceto segundo domingo, reservado para a Santa Ceia",
+      "monthlyReplacement": {
+        "weekOfMonth": 2,
+        "title": "Culto de Santa Ceia"
+      }
     }
   ],
   "notices": [
@@ -60,5 +64,198 @@
       "active": true
     }
   ],
-  "events": []
+  "events": [
+    {
+      "id": "sede-agenda-01",
+      "title": "Ceia Geral e eleição da nova Diretoria do Ministério",
+      "date": "2026-12-06",
+      "time": "08:30",
+      "area": "sede",
+      "body": "",
+      "active": true
+    },
+    {
+      "id": "sede-agenda-02",
+      "title": "Ceia Geral com posse da nova Diretoria do Ministério",
+      "date": "2027-01-03",
+      "time": "08:30",
+      "area": "sede",
+      "body": "",
+      "active": true
+    },
+    {
+      "id": "sede-agenda-03",
+      "title": "UJAD — Ensaio Geral",
+      "date": "2027-01-17",
+      "time": "10:30",
+      "area": "sede",
+      "body": "",
+      "active": true
+    },
+    {
+      "id": "sede-agenda-04",
+      "title": "UJAD — Confraternização Anual",
+      "date": "2027-01-22",
+      "time": "19:30",
+      "area": "sede",
+      "body": "",
+      "active": true
+    },
+    {
+      "id": "sede-agenda-05",
+      "title": "UJAD — Confraternização Geral do Ministério",
+      "date": "2027-01-23",
+      "time": "14:00",
+      "area": "sede",
+      "body": "Tarde e noite",
+      "active": true
+    },
+    {
+      "id": "sede-agenda-06",
+      "title": "UJAD — Confraternização Anual",
+      "date": "2027-01-24",
+      "time": "19:00",
+      "area": "sede",
+      "body": "",
+      "active": true
+    },
+    {
+      "id": "sede-agenda-07",
+      "title": "COMADESPE — ELAD em Presidente Epitácio",
+      "date": "2027-01-22",
+      "time": "",
+      "area": "sede",
+      "body": "De 22 a 23 de janeiro de 2027; horários não informados",
+      "active": true,
+      "endDate": "2027-01-23"
+    },
+    {
+      "id": "sede-agenda-08",
+      "title": "Chá de Mulheres",
+      "date": "2027-03-06",
+      "time": "14:00",
+      "area": "sede",
+      "body": "Piso -3",
+      "active": true
+    },
+    {
+      "id": "sede-agenda-09",
+      "title": "UNIFEVENC — Ensaio Geral",
+      "date": "2027-05-01",
+      "time": "16:00",
+      "area": "sede",
+      "body": "Das 16h às 19h",
+      "active": true
+    },
+    {
+      "id": "sede-agenda-10",
+      "title": "Reunião de Diretoria",
+      "date": "2027-05-01",
+      "time": "16:00",
+      "area": "sede",
+      "body": "",
+      "active": true
+    },
+    {
+      "id": "sede-agenda-11",
+      "title": "Culto de ação de graças pelos 80 anos do Pastor Leonidas",
+      "date": "2027-05-01",
+      "time": "19:00",
+      "area": "sede",
+      "body": "",
+      "active": true
+    },
+    {
+      "id": "sede-agenda-12",
+      "title": "UNIFEVENC — Confraternização Anual",
+      "date": "2027-05-14",
+      "time": "19:30",
+      "area": "sede",
+      "body": "",
+      "active": true
+    },
+    {
+      "id": "sede-agenda-13",
+      "title": "UNIFEVENC — Confraternização Geral do Ministério",
+      "date": "2027-05-15",
+      "time": "15:00",
+      "area": "sede",
+      "body": "Tarde e noite",
+      "active": true
+    },
+    {
+      "id": "sede-agenda-14",
+      "title": "UNIFEVENC — Confraternização Anual",
+      "date": "2027-05-16",
+      "time": "19:00",
+      "area": "sede",
+      "body": "",
+      "active": true
+    },
+    {
+      "id": "sede-agenda-15",
+      "title": "Reunião de Obreiros",
+      "date": "2027-06-05",
+      "time": "19:00",
+      "area": "sede",
+      "body": "Menção ao aniversário de 66 anos do Ministério",
+      "active": true
+    },
+    {
+      "id": "sede-agenda-16",
+      "title": "COMADESPE — AGO em Bauru",
+      "date": "2027-07-15",
+      "time": "",
+      "area": "sede",
+      "body": "De 15 a 18 de julho de 2027; horários não informados",
+      "active": true,
+      "endDate": "2027-07-18"
+    },
+    {
+      "id": "sede-agenda-17",
+      "title": "EBJ — Escola Bíblica de Jovens do Ministério",
+      "date": "2027-07-24",
+      "time": "14:00",
+      "area": "sede",
+      "body": "Das 14h às 20h",
+      "active": true
+    },
+    {
+      "id": "sede-agenda-18",
+      "title": "UNIAD — Ensaio Geral",
+      "date": "2027-07-25",
+      "time": "10:30",
+      "area": "sede",
+      "body": "",
+      "active": true
+    },
+    {
+      "id": "sede-agenda-19",
+      "title": "UNIAD — Encontro Anual com Adolescentes",
+      "date": "2027-07-31",
+      "time": "19:00",
+      "area": "sede",
+      "body": "",
+      "active": true
+    },
+    {
+      "id": "sede-agenda-20",
+      "title": "3º Encontro de Homens do Ministério",
+      "date": "2027-08-14",
+      "time": "16:00",
+      "area": "sede",
+      "body": "Das 16h às 21h",
+      "active": true
+    },
+    {
+      "id": "sede-agenda-21",
+      "title": "Encontro de Mulheres do Ministério",
+      "date": "2027-09-07",
+      "time": "09:00",
+      "area": "sede",
+      "body": "Das 9h às 18h",
+      "active": true
+    }
+  ],
+  "birthdays": []
 }

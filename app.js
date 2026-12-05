@@ -7,6 +7,7 @@
  const WEEK=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
  const MONTH=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
  let state=null, toastTimer=null, installPrompt=null, lastFetch=0;
+ let agendaArea='todos',agendaMonth='',noticeMonth='todos';
  const escapeHtml=s=>String(s==null?'':s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  const validConfig=x=>!!(x&&x.church&&typeof x.church.pixKey==='string'&&Array.isArray(x.services)&&Array.isArray(x.notices)&&Array.isArray(x.events));
  const $set=(id,text)=>{const el=$(id);if(el)el.textContent=String(text||'');};
@@ -14,16 +15,109 @@
  function nowBrazil(){
   try{const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());const m={};parts.forEach(p=>m[p.type]=p.value);return {y:+m.year,mo:+m.month,d:+m.day,h:+m.hour,mi:+m.minute};}catch(e){const d=new Date();return {y:d.getFullYear(),mo:d.getMonth()+1,d:d.getDate(),h:d.getHours(),mi:d.getMinutes()};}
  }
+ function localDate(y,m,d){return y+'-'+pad(m)+'-'+pad(d);}
+ function brazilToday(){const n=nowBrazil();return localDate(n.y,n.mo,n.d);}
+ function monthLabel(ym){const [y,m]=ym.split('-').map(Number);return MONTH[m-1].charAt(0).toUpperCase()+MONTH[m-1].slice(1)+' de '+y;}
+ function occurrenceLocal(s,day){
+  const ym=day.slice(0,7),dt=new Date(day+'T12:00:00Z'),secondSunday=dt.getUTCDay()===0&&dt.getUTCDate()>7&&dt.getUTCDate()<=14;
+  if(s.skipDate===day)return null;
+  if(s.id==='dom-familia'&&secondSunday)return null;
+  if(s.id==='dom-ceia'&&!secondSunday)return null;
+  return {id:s.id,date:day,time:s.time,duration:s.duration||90,title:s.title,body:s.description||'',area:'vma',kind:'culto',label:'Vila Maria Augusta'};
+ }
+ function allServices(){
+  if(!state)return [];
+  const list=state.services.slice();
+  const family=list.find(x=>x.id==='dom-familia');
+  if(family)list.push({...family,id:'dom-ceia',title:'Culto de Santa Ceia',description:'Segundo domingo de cada mês às 18h30'});
+  return list;
+ }
+ function occurInMonth(service,ym){
+  const [y,m]=ym.split('-').map(Number),days=new Date(Date.UTC(y,m,0)).getUTCDate();
+  const results=[];
+  for(let day=1;day<=days;day++){
+   const ds=localDate(y,m,day),d=new Date(Date.UTC(y,m-1,day));
+   if(d.getUTCDay()===Number(service.weekday)){
+    const r=occurrenceLocal(service,ds);if(r)results.push(r);
+   }
+  }
+  return results;
+ }
  function nextOccurrence(service){
-  const n=nowBrazil(),today=new Date(Date.UTC(n.y,n.mo-1,n.d));
-  const day=today.getUTCDay(),hr=(service.time||'19:30').split(':').map(Number);
-  let extra=((Number(service.weekday)-day)+7)%7;
-  if(extra===0&&(hr[0]*60+hr[1])<=n.h*60+n.mi)extra=7;
-  const cancelled=String(service.skipDate||'');
-  let next=new Date(Date.UTC(n.y,n.mo-1,n.d+extra,hr[0],hr[1]));
-  const localDay=[next.getUTCFullYear(),pad(next.getUTCMonth()+1),pad(next.getUTCDate())].join('-');
-  if(cancelled&&cancelled===localDay)next=new Date(next.getTime()+7*86400000);
-  return {service,utc:next.getTime(),dt:next};
+  const n=nowBrazil(),ym=localDate(n.y,n.mo,n.d).slice(0,7);
+  for(let delta=0;delta<=45;delta++){
+   const date=new Date(Date.UTC(n.y,n.mo-1,n.d+delta));
+   if(date.getUTCDay()!==Number(service.weekday))continue;
+   const ds=localDate(date.getUTCFullYear(),date.getUTCMonth()+1,date.getUTCDate());
+   const o=occurrenceLocal(service,ds);if(!o)continue;
+   const [h,mi]=(service.time||'19:30').split(':').map(Number);
+   if(delta===0&&(h*60+mi)<=n.h*60+n.mi)continue;
+   const dt=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),date.getUTCDate(),h,mi));
+   return {service,utc:dt.getTime(),dt,occurrence:o};
+  }
+  return null;
+ }
+ function allUpcomingServices(){return allServices().map(nextOccurrence).filter(Boolean).sort((a,b)=>a.utc-b.utc);}
+ function makeMonthOptions(selected,showAll){
+  const n=nowBrazil(),start=new Date(Date.UTC(n.y,n.mo-1,1));
+  const months=new Set();
+  for(let i=0;i<22;i++){const d=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+i,1));months.add(localDate(d.getUTCFullYear(),d.getUTCMonth()+1,1).slice(0,7));}
+  for(const ev of state.events||[])if(ev.date)months.add(ev.date.slice(0,7));
+  for(const notice of state.notices||[])if(notice.date)months.add(notice.date.slice(0,7));
+  const opts=Array.from(months).sort();
+  const top=showAll?'<option value="todos">Todos os meses</option>':'';
+  return top+opts.map(x=>'<option value="'+x+'"'+(selected===x?' selected':'')+'>'+escapeHtml(monthLabel(x))+'</option>').join('');
+ }
+ function googleCalendarLink(item){
+  const startDate=String(item.date||'').slice(0,10),endDate=String(item.endDate||item.date||'').slice(0,10);
+  const [y,m,d]=startDate.split('-').map(Number);
+  const q=new URLSearchParams({action:'TEMPLATE',text:item.title+' — AD '+(item.area==='sede'?'São Miguel Paulista - Sede':'Vila Maria Augusta'),details:(item.body||'')+'\nAgenda informativa da igreja. Confirme o lembrete nas configurações do Google Agenda.',location:item.area==='sede'?'Assembleia de Deus em São Miguel Paulista — Sede':state.church.address||''});
+  if(item.time){
+   const [hh,mm]=item.time.split(':').map(Number),start=new Date(Date.UTC(y,m-1,d,hh+3,mm));
+   const end=new Date(start.getTime()+Math.max(30,Number(item.duration)||90)*60000);
+   const g=x=>x.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+   q.set('dates',g(start)+'/'+g(end));q.set('ctz','America/Sao_Paulo');
+  }else{
+   const last=new Date(endDate+'T00:00:00Z');last.setUTCDate(last.getUTCDate()+1);
+   const ymd=t=>t.toISOString().slice(0,10).replace(/-/g,'');
+   q.set('dates',ymd(new Date(startDate+'T00:00:00Z'))+'/'+ymd(last));
+  }
+  return 'https://calendar.google.com/calendar/render?'+q.toString();
+ }
+ function openCalendar(item){
+  if(!item||!item.date)return;
+  // Google Calendar editor, never a download. The user must confirm Save.
+  const link=document.createElement('a');link.href=googleCalendarLink(item);link.target='_blank';link.rel='noopener noreferrer';document.body.appendChild(link);link.click();link.remove();
+  toast('Google Agenda aberto. Confira e toque em Salvar; ative os alertas no Google Agenda.');
+ }
+ function noticeTodaySummary(){
+  const today=brazilToday(),ym=today.slice(0,7),events=[];
+  for(const s of allServices()){const o=occurrenceLocal(s,today);if(o&&new Date(today+'T12:00:00Z').getUTCDay()===Number(s.weekday))events.push(o.title+' às '+s.time);}
+  for(const e of state.events||[]){if(e.active!==false&&e.date<=today&&String(e.endDate||e.date)>=today)events.push(e.title);}
+  for(const b of state.birthdays||[]){if(b.active!==false&&+b.month===Number(today.slice(5,7))&&+b.day===Number(today.slice(8,10)))events.push('Aniversário de '+b.name);}
+  return events;
+ }
+ function requestAppAlerts(){
+  const msg=$('alertStatus');
+  if(!('Notification' in window)){msg.textContent='Este navegador não permite notificações web. Use os lembretes no Google Agenda.';return;}
+  if(!('serviceWorker' in navigator)){msg.textContent='Este navegador não suporta avisos do aplicativo. Use o Google Agenda.';return;}
+  Notification.requestPermission().then(permission=>{
+    if(permission==='granted'){
+      localStorage.setItem('ad_vma_foreground_alert','1');
+      msg.textContent='Permissão concedida. Os avisos aparecem quando o aplicativo estiver aberto. Para alertas com ele fechado, salve os cultos no Google Agenda e configure os lembretes lá.';
+      showTodaysAlerts(true);
+    } else msg.textContent='Permissão não concedida. Você pode continuar usando o Google Agenda.';
+  }).catch(()=>{msg.textContent='Não foi possível ativar neste navegador. Use o Google Agenda.';});
+ }
+ function showTodaysAlerts(force){
+  if(document.hidden||!state||Notification.permission!=='granted'||localStorage.getItem('ad_vma_foreground_alert')!=='1')return;
+  const today=brazilToday(),key='ad_vma_foreground_sent_'+today;
+  if(!force&&localStorage.getItem(key)==='1')return;
+  const items=noticeTodaySummary();if(!items.length)return;
+  try{
+    new Notification('AD Vila Maria Augusta — Hoje',{body:items.slice(0,3).join(' • '),icon:'./assets/icon-192.png',tag:'vma-'+today});
+    localStorage.setItem(key,'1');
+  }catch(e){/* Notifications in foreground are not universally available */}
  }
  function pad(n){return String(n).padStart(2,'0');}
  function formatTime(t){return (t||'').replace(':','h')+'min';}
@@ -31,27 +125,50 @@
  function shortDate(str){if(!str)return '';const d=String(str).slice(0,10).split('-');return d.length===3?d[2]+'/'+d[1]+'/'+d[0]:str;}
  function showNext(){
   const el=$('nextService');if(!el||!state)return;
-  const r=state.services.map(nextOccurrence).sort((a,b)=>a.utc-b.utc)[0];
+  const r=allUpcomingServices()[0];
   if(!r){el.innerHTML='<div class="empty-card">Programação ainda não cadastrada.</div>';return;}
   const d=r.dt,s=r.service;const label=WEEK[d.getUTCDay()];const day=d.getUTCDate(),month=MONTH[d.getUTCMonth()];
-  el.innerHTML='<div class="next-main"><div class="next-date"><span class="day">'+day+'</span><span class="month">'+month.slice(0,3).toUpperCase()+'</span></div><div class="next-meta"><span class="next-weekday">'+escapeHtml(label)+'</span><strong>'+escapeHtml(s.title)+'</strong><p>◷ &nbsp;'+escapeHtml(prettyTime(s.time))+' &nbsp;·&nbsp; Vila Maria Augusta</p></div></div><div class="next-bottom"><span>Você é nosso convidado!</span><button class="small-button" type="button" data-cal="'+escapeHtml(s.id)+'">+ Lembrar na agenda</button></div>';
+  el.innerHTML='<div class="next-main"><div class="next-date"><span class="day">'+day+'</span><span class="month">'+month.slice(0,3).toUpperCase()+'</span></div><div class="next-meta"><span class="next-weekday">'+escapeHtml(label)+'</span><strong>'+escapeHtml(s.title)+'</strong><p>◷ &nbsp;'+escapeHtml(prettyTime(s.time))+' &nbsp;·&nbsp; Vila Maria Augusta</p></div></div><div class="next-bottom"><span>Você é nosso convidado!</span><button class="small-button" type="button" data-cal="'+escapeHtml(s.id)+'">+ Google Agenda</button></div>';
  }
  function renderServices(){
   const el=$('services');if(!el||!state)return;
-  const list=state.services.slice().sort((a,b)=>{if(a.weekday!==b.weekday)return ((a.weekday+6)%7)-((b.weekday+6)%7);return a.time.localeCompare(b.time);});
-  el.innerHTML=list.map(s=>'<article class="service-card"><div class="service-day"><span>'+escapeHtml(WEEK[s.weekday].slice(0,3).toUpperCase())+'</span><span>'+escapeHtml(prettyTime(s.time))+'</span></div><div class="service-info"><strong>'+escapeHtml(s.title)+'</strong><small>'+escapeHtml(WEEK[s.weekday])+' · '+escapeHtml(prettyTime(s.time))+'</small>'+(s.skipDate?'<small class=service-exception>Sem culto em '+escapeHtml(shortDate(s.skipDate))+'</small>':'')+'</div><button type="button" class="calendar-button" data-cal="'+escapeHtml(s.id)+'" aria-label="Adicionar '+escapeHtml(s.title)+' ao calendário">+ Agenda</button></article>').join('');
+  const list=allServices().sort((a,b)=>((a.weekday+6)%7)-((b.weekday+6)%7)||a.time.localeCompare(b.time));
+  el.innerHTML=list.map(s=>'<article class="service-card"><div class="service-day"><span>'+escapeHtml(WEEK[s.weekday].slice(0,3).toUpperCase())+'</span><span>'+escapeHtml(prettyTime(s.time))+'</span></div><div class="service-info"><strong>'+escapeHtml(s.title)+'</strong><small>'+escapeHtml(s.description||WEEK[s.weekday]+' · '+prettyTime(s.time))+'</small>'+(s.skipDate?'<small class="service-exception">Sem culto em '+escapeHtml(shortDate(s.skipDate))+'</small>':'')+'</div><button type="button" class="calendar-button" data-cal="'+escapeHtml(s.id)+'" aria-label="Abrir no Google Agenda">+ Agenda</button></article>').join('');
  }
  function renderNotices(){
-  if(!state)return;const el=$('notices'),notices=state.notices.filter(x=>x.active!==false).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+  if(!state)return;
+  const select=$('noticeMonth');const active=state.notices.filter(x=>x.active!==false).slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+  if(select){select.innerHTML=makeMonthOptions(noticeMonth,true);select.value=noticeMonth;}
+  const notices=noticeMonth==='todos'?active:active.filter(x=>String(x.date||'').slice(0,7)===noticeMonth);
   $set('noticeCount',notices.length+(notices.length===1?' aviso':' avisos'));
-  if(!notices.length){el.innerHTML='<div class="empty-card"><span class="empty-icon">▣</span>Nenhum comunicado publicado no momento.<br>Volte aqui para acompanhar as novidades.</div>';return;}
+  const el=$('notices');
+  if(!notices.length){el.innerHTML='<div class="empty-card">Nenhum comunicado neste período.</div>';return;}
   el.innerHTML=notices.map(n=>'<article class="notice-card"><div class="notice-meta"><span class="notice-kind">'+escapeHtml(n.category||'Comunicado')+'</span><span class="notice-date">'+escapeHtml(shortDate(n.date))+'</span></div><h3>'+escapeHtml(n.title||'Aviso')+'</h3><p>'+escapeHtml(n.body||'')+'</p></article>').join('');
  }
  function renderEvents(){
-  if(!state)return;const el=$('events'),n=nowBrazil(),today=[n.y,pad(n.mo),pad(n.d)].join('-');
-  const events=state.events.filter(e=>e.active!==false&&String(e.date||'')>=today).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));
-  if(!events.length){el.innerHTML='<div class="empty-card"><span class="empty-icon">▦</span>Os próximos eventos especiais serão anunciados aqui.</div>';return;}
-  el.innerHTML=events.map(e=>'<article class="event-card"><div class="event-date">'+escapeHtml(shortDate(e.date))+(e.time?' · '+escapeHtml(prettyTime(e.time)):'')+'</div><h3>'+escapeHtml(e.title||'Evento')+'</h3><p>'+escapeHtml(e.body||'')+'</p></article>').join('');
+  if(!state)return;
+  const n=nowBrazil();if(!agendaMonth)agendaMonth=localDate(n.y,n.mo,n.d).slice(0,7);
+  const sel=$('agendaMonth');if(sel){sel.innerHTML=makeMonthOptions(agendaMonth,false);sel.value=agendaMonth;}
+  document.querySelectorAll('[data-area]').forEach(btn=>btn.classList.toggle('selected',btn.dataset.area===agendaArea));
+  const all=[];
+  if(agendaArea==='todos'||agendaArea==='vma'){
+    for(const s of allServices())all.push(...occurInMonth(s,agendaMonth));
+  }
+  for(const ev of state.events||[]){
+    if(ev.active===false)continue;
+    const area=ev.area==='sede'?'sede':'vma';
+    if(agendaArea!=='todos'&&agendaArea!==area)continue;
+    if(String(ev.date||'').slice(0,7)===agendaMonth||(ev.endDate&&ev.date<=agendaMonth+'-31'&&ev.endDate>=agendaMonth+'-01'))all.push({...ev,area,kind:'evento'});
+  }
+  if(agendaArea==='todos'||agendaArea==='aniversarios'){
+    for(const b of state.birthdays||[]){
+      if(b.active===false||+b.month!==+agendaMonth.slice(5,7))continue;
+      all.push({id:b.id||'aniv-'+b.name,date:agendaMonth+'-'+pad(b.day),title:'Aniversário: '+b.name,area:'aniversarios',kind:'aniversario',body:'Parabéns!',time:'',active:true});
+    }
+  }
+  const el=$('events');all.sort((a,b)=>(a.date+' '+(a.time||'')).localeCompare(b.date+' '+(b.time||'')));
+  if(!all.length){el.innerHTML='<div class="empty-card">Nenhum compromisso cadastrado para este mês e categoria.</div>';return;}
+  el.innerHTML=all.map(ev=>'<article class="event-card agenda-card"><div class="event-date">'+escapeHtml(shortDate(ev.date))+(ev.endDate?' até '+escapeHtml(shortDate(ev.endDate)):'')+(ev.time?' · '+escapeHtml(prettyTime(ev.time)):'')+'</div><span class="agenda-area '+escapeHtml(ev.area)+'">'+(ev.area==='sede'?'SEDE':ev.area==='aniversarios'?'ANIVERSÁRIO':'VILA MARIA AUGUSTA')+'</span><h3>'+escapeHtml(ev.title||'Evento')+'</h3>'+(ev.body?'<p>'+escapeHtml(ev.body)+'</p>':'')+(ev.kind!=='aniversario'?'<button type="button" class="calendar-button agenda-calendar" data-event-cal="'+escapeHtml(ev.id)+'" data-occur-date="'+escapeHtml(ev.date)+'">+ Google Agenda</button>':'')+'</article>').join('');
  }
  function maskPix(k){const digits=String(k||'').replace(/\D/g,'');return digits.length===14?digits.slice(0,2)+'.'+digits.slice(2,5)+'.'+digits.slice(5,8)+'/'+digits.slice(8,12)+'-'+digits.slice(12):k;}
  const tlv=(id,v)=>id+pad(v.length)+v;
@@ -79,34 +196,40 @@
   let updated=false;for(const url of links){try{const res=await fetch(url,{cache:'no-store'});if(!res.ok)throw new Error('HTTP '+res.status);const data=await res.json();if(!validConfig(data))throw new Error('Dados inválidos');const old=state&&state.updatedAt||'';state=data;storeData(data);renderAll();updated=true;if(old&&old!==data.updatedAt)toast('Informações da igreja atualizadas.');break;}catch(e){console.info('Fonte temporariamente indisponível:',url.split('?')[0]);}}
   $('connection').classList.toggle('offline',!updated);
   $('connection').innerHTML=updated?'<span class="status-dot"></span> Conectado':'<span class="status-dot"></span> Offline';
+  if(updated)showTodaysAlerts(false);
  }
  function copyText(value){
   if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(value);
   return new Promise((resolve,reject)=>{const el=document.createElement('textarea');el.value=value;el.setAttribute('readonly','');el.style.position='fixed';el.style.opacity='0';document.body.appendChild(el);el.select();let ok=false;try{ok=document.execCommand('copy');}catch(e){}document.body.removeChild(el);ok?resolve():reject(new Error('Copiar indisponível'));});
  }
- function icsEscape(s){return String(s||'').replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;');}
- function datetimeIcs(d){return [d.getUTCFullYear(),pad(d.getUTCMonth()+1),pad(d.getUTCDate())].join('')+'T'+pad(d.getUTCHours())+pad(d.getUTCMinutes())+'00';}
- function downloadCalendar(id){
-  const s=state&&state.services.find(x=>x.id===id);if(!s){toast('Culto indisponível.');return;}
-  const o=nextOccurrence(s),d=o.dt,ending=new Date(d.getTime()+Math.max(30,Number(s.duration)||90)*60000);
-  const w=['SU','MO','TU','WE','TH','FR','SA'][s.weekday];
-  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//AD Vila Maria Augusta//Cultos//PT-BR','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VTIMEZONE','TZID:America/Sao_Paulo','BEGIN:STANDARD','DTSTART:19700101T000000','TZOFFSETFROM:-0300','TZOFFSETTO:-0300','TZNAME:BRT','END:STANDARD','END:VTIMEZONE','BEGIN:VEVENT','UID:'+s.id+'@advilamariaaugusta.local','DTSTAMP:'+datetimeIcs(new Date())+'Z','DTSTART;TZID=America/Sao_Paulo:'+datetimeIcs(d),'DTEND;TZID=America/Sao_Paulo:'+datetimeIcs(ending),'RRULE:FREQ=WEEKLY;BYDAY='+w,'SUMMARY:'+icsEscape(s.title+' — AD Vila Maria Augusta'),'LOCATION:'+icsEscape(state.church.address),'DESCRIPTION:'+icsEscape('Culto semanal da Assembleia de Deus — Vila Maria Augusta'),'BEGIN:VALARM','TRIGGER:-PT60M','ACTION:DISPLAY','DESCRIPTION:Lembrete de culto — AD Vila Maria Augusta','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n')+'\r\n';
-  const blob=new Blob([ics],{type:'text/calendar;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='culto-'+s.id+'.ics';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),6000);
-  toast('Agenda preparada com lembrete 1 hora antes. Importe no calendário do celular.');
+
+ function openServiceOnCalendar(id){
+  const s=allServices().find(x=>x.id===id);if(!s){toast('Culto não encontrado.');return;}
+  const upcoming=nextOccurrence(s);
+  if(!upcoming){toast('Não encontramos próxima data.');return;}
+  openCalendar(upcoming.occurrence);
+ }
+ function openEventOnCalendar(id){
+  const ev=(state.events||[]).find(x=>x.id===id);
+  if(!ev){toast('Evento não encontrado.');return;}
+  openCalendar({...ev,area:ev.area||'vma',duration:90});
  }
  function setNav(id){document.querySelectorAll('.nav-item').forEach(a=>a.classList.toggle('current',a.dataset.nav===id));}
  function init(){
-  document.addEventListener('click',ev=>{const btn=ev.target.closest('[data-cal]');if(btn){downloadCalendar(btn.dataset.cal);return;}const a=ev.target.closest('[data-nav]');if(a)setNav(a.dataset.nav);});
+  document.addEventListener('click',ev=>{const btn=ev.target.closest('[data-cal]');if(btn){openServiceOnCalendar(btn.dataset.cal);return;}const eventBtn=ev.target.closest('[data-event-cal]');if(eventBtn){openEventOnCalendar(eventBtn.dataset.eventCal);return;}const area=ev.target.closest('[data-area]');if(area){agendaArea=area.dataset.area;renderEvents();return;}const a=ev.target.closest('[data-nav]');if(a)setNav(a.dataset.nav);});
   $('copyPix').addEventListener('click',()=>copyText(state.church.pixKey).then(()=>toast('Chave Pix copiada. Confira o beneficiário no banco.')).catch(()=>toast('Não foi possível copiar. Selecione a chave manualmente.')));
   $('copyFullPix').addEventListener('click',()=>{const v=pixCode(state.church);if(v)copyText(v).then(()=>toast('Código Pix Copia e Cola copiado. Confirme os dados no banco.')).catch(()=>toast('Não foi possível copiar automaticamente.'));});
   $('closeDialog').addEventListener('click',()=>$('installDialog').close());
+  $('agendaMonth').addEventListener('change',e=>{agendaMonth=e.target.value;renderEvents();});
+  $('noticeMonth').addEventListener('change',e=>{noticeMonth=e.target.value;renderNotices();});
+  $('enableAlerts').addEventListener('click',requestAppAlerts);
   $('installBtn').addEventListener('click',()=>{if(installPrompt){installPrompt.prompt();installPrompt.userChoice.finally(()=>installPrompt=null);}else $('installDialog').showModal();});
   window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;});
   window.addEventListener('appinstalled',()=>{toast('Aplicativo adicionado à tela inicial.');$('installBanner').classList.add('hidden');});
   if(window.matchMedia('(display-mode:standalone)').matches||window.navigator.standalone)$('installBanner').classList.add('hidden');
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadLive(false);});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadLive(false);showTodaysAlerts(false);}});
   window.addEventListener('online',()=>loadLive(true));
-  loadStored();loadLive(true);setInterval(()=>{if(!document.hidden)loadLive(false);},120000);
+  loadStored();loadLive(true);setInterval(()=>{if(!document.hidden){loadLive(false);showTodaysAlerts(false);}},120000);
   if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
  }
  init();
