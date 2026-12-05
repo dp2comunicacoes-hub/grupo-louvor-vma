@@ -66,7 +66,7 @@
  }
  function renderChurch(){
   const ch=state.church;
-  $set('welcome',ch.welcome);$set('pixMasked',maskPix(ch.pixKey));$set('pixBank',ch.pixBank||'Banco do Brasil');$set('addressText',ch.address);
+  $set('welcome',ch.welcome);$set('pixMasked',maskPix(ch.pixKey));$set('pixBank',ch.pixBank||'Banco do Brasil');$set('pixRecipientName',ch.pixDisplayName||ch.ministry||'Igreja Evangélica Assembléia de Deus em São Miguel Paulista');$set('addressText',ch.address);
   $('mapLink').href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(ch.address||'Rua Tiradentes, 272, Itaquaquecetuba, SP, Brasil');
   const full=pixCode(ch);$('copyFullPix').classList.toggle('hidden',!full);
   const update=new Date(state.updatedAt||Date.now());$set('lastUpdate','Informações atualizadas em '+(isNaN(update)?'—':update.toLocaleDateString('pt-BR')));
