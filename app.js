@@ -7,7 +7,7 @@
  const WEEK=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
  const MONTH=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
  let state=null, toastTimer=null, installPrompt=null, lastFetch=0;
- let agendaArea='vma',agendaMonth='',noticeMonth='todos';
+ let agendaArea='vma',agendaMonth='semana',noticeMonth='todos';
  const escapeHtml=s=>String(s==null?'':s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  const validConfig=x=>!!(x&&x.church&&typeof x.church.pixKey==='string'&&Array.isArray(x.services)&&Array.isArray(x.notices)&&Array.isArray(x.events));
  const $set=(id,text)=>{const el=$(id);if(el)el.textContent=String(text||'');};
@@ -18,6 +18,23 @@
  function localDate(y,m,d){return y+'-'+pad(m)+'-'+pad(d);}
  function brazilToday(){const n=nowBrazil();return localDate(n.y,n.mo,n.d);}
  function monthLabel(ym){const [y,m]=ym.split('-').map(Number);return MONTH[m-1].charAt(0).toUpperCase()+MONTH[m-1].slice(1)+' de '+y;}
+ function currentWeekRange(){
+  const n=nowBrazil(),today=new Date(Date.UTC(n.y,n.mo-1,n.d));
+  const monday=new Date(Date.UTC(n.y,n.mo-1,n.d-((today.getUTCDay()+6)%7)));
+  const sunday=new Date(Date.UTC(monday.getUTCFullYear(),monday.getUTCMonth(),monday.getUTCDate()+6));
+  const iso=x=>localDate(x.getUTCFullYear(),x.getUTCMonth()+1,x.getUTCDate());
+  return {start:iso(monday),end:iso(sunday)};
+ }
+ function agendaPeriod(){
+  if(agendaMonth==='semana'||!agendaMonth){
+   const w=currentWeekRange();
+   return {...w,weekly:true,months:[...new Set([w.start.slice(0,7),w.end.slice(0,7)])]};
+  }
+  const [year,month]=agendaMonth.split('-').map(Number);
+  if(!year||month<1||month>12)return agendaPeriod();
+  const days=new Date(Date.UTC(year,month,0)).getUTCDate();
+  return {start:agendaMonth+'-01',end:agendaMonth+'-'+pad(days),weekly:false,months:[agendaMonth]};
+ }
  function occurrenceLocal(s,day){
   const ym=day.slice(0,7),dt=new Date(day+'T12:00:00Z'),secondSunday=dt.getUTCDay()===0&&dt.getUTCDate()>7&&dt.getUTCDate()<=14;
   if(s.skipDate===day)return null;
@@ -61,7 +78,7 @@
  function makeMonthOptions(selected,showAll){
   const n=nowBrazil(),start=new Date(Date.UTC(n.y,n.mo-1,1));
   const months=new Set();
-  for(let i=0;i<22;i++){const d=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+i,1));months.add(localDate(d.getUTCFullYear(),d.getUTCMonth()+1,1).slice(0,7));}
+  for(let i=-12;i<22;i++){const d=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+i,1));months.add(localDate(d.getUTCFullYear(),d.getUTCMonth()+1,1).slice(0,7));}
   for(const ev of state.events||[])if(ev.date)months.add(ev.date.slice(0,7));
   for(const notice of state.notices||[])if(notice.date)months.add(notice.date.slice(0,7));
   const opts=Array.from(months).sort();
@@ -187,28 +204,42 @@
  }
  function renderEvents(){
   if(!state)return;
-  const n=nowBrazil();if(!agendaMonth)agendaMonth=localDate(n.y,n.mo,n.d).slice(0,7);
-  const sel=$('agendaMonth');if(sel){sel.innerHTML=makeMonthOptions(agendaMonth,false);sel.value=agendaMonth;}
+  const period=agendaPeriod(),sel=$('agendaMonth');
+  if(sel){
+   const range=shortDate(period.start).slice(0,5)+' a '+shortDate(period.end).slice(0,5);
+   sel.innerHTML='<option value="semana">Esta semana ('+range+')</option>'+makeMonthOptions(agendaMonth,false);
+   sel.value=agendaMonth;
+  }
+  $set('agendaPeriodCaption',period.weekly?'Programação de '+shortDate(period.start)+' a '+shortDate(period.end):'Programação de '+monthLabel(agendaMonth));
   document.querySelectorAll('[data-area]').forEach(btn=>btn.classList.toggle('selected',btn.dataset.area===agendaArea));
   const all=[];
-  if(agendaArea==='todos'||agendaArea==='vma'){
-    for(const s of allServices())all.push(...occurInMonth(s,agendaMonth));
+  if(agendaArea==='vma'){
+   for(const s of allServices())for(const month of period.months)all.push(...occurInMonth(s,month));
   }
   for(const ev of state.events||[]){
-    if(ev.active===false)continue;
-    const area=ev.area==='sede'?'sede':'vma';
-    if(agendaArea!=='todos'&&agendaArea!==area)continue;
-    if(String(ev.date||'').slice(0,7)===agendaMonth||(ev.endDate&&ev.date<=agendaMonth+'-31'&&ev.endDate>=agendaMonth+'-01'))all.push({...ev,area,kind:'evento'});
+   if(ev.active===false)continue;
+   const area=ev.area==='sede'?'sede':'vma';
+   if(agendaArea!==area)continue;
+   if(ev.date&&ev.date<=period.end&&String(ev.endDate||ev.date)>=period.start)all.push({...ev,area,kind:'evento'});
   }
-  if(agendaArea==='todos'||agendaArea==='aniversarios'){
-    for(const b of state.birthdays||[]){
-      if(b.active===false||+b.month!==+agendaMonth.slice(5,7))continue;
-      all.push({id:b.id||'aniv-'+b.name,date:agendaMonth+'-'+pad(b.day),title:'Aniversário: '+b.name,area:'aniversarios',kind:'aniversario',body:'Parabéns!',time:'',active:true});
+  if(agendaArea==='aniversarios'){
+   for(const b of state.birthdays||[]){
+    if(b.active===false)continue;
+    for(const month of period.months){
+     if(+b.month!==+month.slice(5,7))continue;
+     const [year,mo]=month.split('-').map(Number);
+     const day=Number(b.day);
+     if(!day||day>new Date(Date.UTC(year,mo,0)).getUTCDate())continue;
+     const date=month+'-'+pad(day);
+     if(date>=period.start&&date<=period.end)all.push({id:b.id||'aniv-'+b.name,date,title:'Aniversário: '+b.name,area:'aniversarios',kind:'aniversario',body:'Parabéns!',time:'',active:true});
     }
+   }
   }
-  const el=$('events');all.sort((a,b)=>(a.date+' '+(a.time||'')).localeCompare(b.date+' '+(b.time||'')));
-  if(!all.length){el.innerHTML='<div class="empty-card">Nenhum compromisso cadastrado para este mês e categoria.</div>';return;}
-  el.innerHTML=all.map(ev=>'<article class="event-card agenda-card"><div class="event-date">'+escapeHtml(shortDate(ev.date))+(ev.endDate?' até '+escapeHtml(shortDate(ev.endDate)):'')+(ev.time?' · '+escapeHtml(prettyTime(ev.time)):'')+'</div><span class="agenda-area '+escapeHtml(ev.area)+'">'+(ev.area==='sede'?'SEDE':ev.area==='aniversarios'?'ANIVERSÁRIO':'VILA MARIA AUGUSTA')+'</span><h3>'+escapeHtml(ev.title||'Evento')+'</h3>'+(ev.body?'<p>'+escapeHtml(ev.body)+'</p>':'')+'<button type="button" class="calendar-button agenda-calendar" data-event-cal="'+escapeHtml(ev.id)+'" data-occur-date="'+escapeHtml(ev.date)+'">+ Google Agenda</button>'+'</article>').join('');
+  const el=$('events');
+  const filtered=all.filter(e=>e.date<=period.end&&String(e.endDate||e.date)>=period.start);
+  filtered.sort((a,b)=>(a.date+' '+(a.time||'')).localeCompare(b.date+' '+(b.time||'')));
+  if(!filtered.length){el.innerHTML='<div class="empty-card">Nenhuma programação '+(period.weekly?'nesta semana':'neste mês')+' para '+(agendaArea==='aniversarios'?'aniversariantes':agendaArea==='sede'?'a Sede':'Vila Maria Augusta')+'. Selecione outro período para consultar.</div>';return;}
+  el.innerHTML=filtered.map(ev=>'<article class="event-card agenda-card"><div class="event-date">'+escapeHtml(shortDate(ev.date))+(ev.endDate?' até '+escapeHtml(shortDate(ev.endDate)):'')+(ev.time?' · '+escapeHtml(prettyTime(ev.time)):'')+'</div><span class="agenda-area '+escapeHtml(ev.area)+'">'+(ev.area==='sede'?'SEDE':ev.area==='aniversarios'?'ANIVERSÁRIO':'VILA MARIA AUGUSTA')+'</span><h3>'+escapeHtml(ev.title||'Evento')+'</h3>'+(ev.body?'<p>'+escapeHtml(ev.body)+'</p>':'')+'<button type="button" class="calendar-button agenda-calendar" data-event-cal="'+escapeHtml(ev.id)+'" data-occur-date="'+escapeHtml(ev.date)+'">+ Google Agenda</button>'+'</article>').join('');
  }
  function maskPix(k){const digits=String(k||'').replace(/\D/g,'');return digits.length===14?digits.slice(0,2)+'.'+digits.slice(2,5)+'.'+digits.slice(5,8)+'/'+digits.slice(8,12)+'-'+digits.slice(12):k;}
  const tlv=(id,v)=>id+pad(v.length)+v;
@@ -264,7 +295,7 @@
  }
  function setNav(id){document.querySelectorAll('.nav-item').forEach(a=>a.classList.toggle('current',a.dataset.nav===id));}
  function init(){
-  document.addEventListener('click',ev=>{const btn=ev.target.closest('[data-cal]');if(btn){openServiceOnCalendar(btn.dataset.cal);return;}const eventBtn=ev.target.closest('[data-event-cal]');if(eventBtn){openEventOnCalendar(eventBtn.dataset.eventCal,eventBtn.dataset.occurDate);return;}const noticeBtn=ev.target.closest('[data-notice-cal]');if(noticeBtn){openNoticeOnCalendar(noticeBtn.dataset.noticeCal);return;}const area=ev.target.closest('[data-area]');if(area){agendaArea=area.dataset.area;renderEvents();return;}const a=ev.target.closest('[data-nav]');if(a)setNav(a.dataset.nav);});
+  document.addEventListener('click',ev=>{const btn=ev.target.closest('[data-cal]');if(btn){openServiceOnCalendar(btn.dataset.cal);return;}const eventBtn=ev.target.closest('[data-event-cal]');if(eventBtn){openEventOnCalendar(eventBtn.dataset.eventCal,eventBtn.dataset.occurDate);return;}const noticeBtn=ev.target.closest('[data-notice-cal]');if(noticeBtn){openNoticeOnCalendar(noticeBtn.dataset.noticeCal);return;}const area=ev.target.closest('[data-area]');if(area){agendaArea=area.dataset.area;agendaMonth='semana';renderEvents();return;}const a=ev.target.closest('[data-nav]');if(a)setNav(a.dataset.nav);});
   $('copyPix').addEventListener('click',()=>copyText(state.church.pixKey).then(()=>toast('Chave Pix copiada. Confira o beneficiário no banco.')).catch(()=>toast('Não foi possível copiar. Selecione a chave manualmente.')));
   $('copyFullPix').addEventListener('click',()=>{const v=pixCode(state.church);if(v)copyText(v).then(()=>toast('Código Pix Copia e Cola copiado. Confirme os dados no banco.')).catch(()=>toast('Não foi possível copiar automaticamente.'));});
   $('closeDialog').addEventListener('click',()=>$('installDialog').close());
@@ -275,9 +306,9 @@
   window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;});
   window.addEventListener('appinstalled',()=>{toast('Aplicativo adicionado à tela inicial.');$('installBanner').classList.add('hidden');});
   if(window.matchMedia('(display-mode:standalone)').matches||window.navigator.standalone)$('installBanner').classList.add('hidden');
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadLive(false);showTodaysAlerts(false);}});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderEvents();renderToday();loadLive(false);showTodaysAlerts(false);}});
   window.addEventListener('online',()=>loadLive(true));
-  loadStored();loadLive(true);setInterval(()=>{if(!document.hidden){loadLive(false);showTodaysAlerts(false);}},120000);
+  loadStored();loadLive(true);setInterval(()=>{if(!document.hidden){renderEvents();renderToday();loadLive(false);showTodaysAlerts(false);}},120000);
   if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
  }
  init();
