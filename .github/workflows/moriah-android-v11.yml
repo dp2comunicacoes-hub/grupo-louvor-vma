@@ -1,0 +1,140 @@
+name: Moriah Offline 1.1 - Android 4.2.2
+on:
+  push:
+    branches: [moriah-android-422-v11]
+    paths:
+      - 'android-build/v11-src.tar.xz'
+      - 'android-build/logo-v11.png'
+      - '.github/workflows/moriah-android-v11.yml'
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Android SDK 34
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-34' 'build-tools;34.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Preparar o Moriah 1.1
+        run: |
+          set -e
+          mkdir -p android-build/generated
+          cd android-build/generated
+          tar -xJf ../v11-src.tar.xz
+          mkdir -p app/src/main/assets app/src/main/res/drawable-nodpi
+          cp ../logo-v11.png app/src/main/res/drawable-nodpi/ic_launcher.png
+          xz -dc ../data/congregacionais.tsv.xz > app/src/main/assets/congregacionais.tsv
+          python3 - <<'PY'
+          import json, base64, pathlib
+          p=pathlib.Path('app/src/main/assets/harpa.tsv')
+          data=json.loads(pathlib.Path('../data/harpa.json').read_text(encoding='utf-8'))
+          assert len(data)==640 and {int(x["n"]) for x in data}==set(range(1,641))
+          with p.open('w',encoding='utf-8') as f:
+              for x in sorted(data,key=lambda x:int(x['n'])):
+                  title=x['t'].replace('\t',' ').replace('\n',' ')
+                  lyric=base64.b64encode(x['l'].encode('utf-8')).decode('ascii')
+                  f.write(f"{int(x['n'])}\t{title}\t{lyric}\n")
+          print('640 hinos da Harpa preparados.')
+          PY
+          cat > settings.gradle <<'GRADLE'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+          rootProject.name='MoriahAndroid422V11'
+          include ':app'
+          GRADLE
+          cat > build.gradle <<'GRADLE'
+          plugins { id 'com.android.application' version '8.5.2' apply false }
+          GRADLE
+          cat > gradle.properties <<'GRADLE'
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=false
+          GRADLE
+          cat > app/build.gradle <<'GRADLE'
+          plugins { id 'com.android.application' }
+          android {
+              namespace 'br.org.moriah.offline'
+              compileSdk 34
+              defaultConfig {
+                  applicationId 'br.org.moriah.offline.v11'
+                  minSdk 17
+                  targetSdk 22
+                  versionCode 2
+                  versionName '1.1'
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_1_8
+                  targetCompatibility JavaVersion.VERSION_1_8
+              }
+          }
+          GRADLE
+          cat > app/src/main/AndroidManifest.xml <<'XML'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"/>
+            <uses-sdk android:minSdkVersion="17" android:targetSdkVersion="22"/>
+            <application android:label="Moriah Offline 1.1" android:icon="@drawable/ic_launcher" android:allowBackup="true" android:theme="@android:style/Theme.Holo.Light.NoActionBar">
+              <activity android:name="br.org.moriah.offline.MainActivity" android:screenOrientation="landscape" android:exported="true">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN"/>
+                  <category android:name="android.intent.category.LAUNCHER"/>
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          XML
+      - name: Importar Congregacionais acessíveis no site
+        run: |
+          python3 - <<'PY'
+          import base64,json,pathlib,urllib.request,urllib.error,unicodedata
+          p=pathlib.Path('android-build/generated/app/src/main/assets/congregacionais.tsv')
+          local=p.read_text(encoding='utf-8').splitlines()
+          def norm(x): return ''.join(y for y in unicodedata.normalize('NFD',x.casefold()) if unicodedata.category(y)!='Mn').strip()
+          seen={norm(x.split('\t',1)[0]) for x in local if '\t' in x}
+          url='https://firestore.googleapis.com/v1/projects/grupo-louvor-vma/databases/%28default%29/documents/grupo-louvor-vma/database'
+          try:
+              req=urllib.request.Request(url,headers={'User-Agent':'MoriahOfflineBuild/1.1'})
+              with urllib.request.urlopen(req,timeout=20) as r: doc=json.load(r)
+              f=doc['fields']['payload']['mapValue']['fields']
+              songs=f['congregacionais']['arrayValue'].get('values',[])
+              total=0
+              for item in songs:
+                  fields=item.get('mapValue',{}).get('fields',{})
+                  title=fields.get('titulo',{}).get('stringValue','').strip()
+                  body=fields.get('texto',{}).get('stringValue','').strip()
+                  if not body: body=fields.get('letra',{}).get('stringValue','').strip()
+                  if not title or not body or norm(title) in seen or 'Exemplo - Louvor Congregacional' in title: continue
+                  local.append(title.replace('\t',' ')+'\t'+base64.b64encode(body.encode('utf-8')).decode('ascii'));seen.add(norm(title));total+=1
+              p.write_text('\n'.join(local)+'\n',encoding='utf-8')
+              print(f'Congregacionais importados do site: {total}; total incorporado: {len(local)}')
+              print('Títulos:',', '.join(x.split('\t',1)[0] for x in local))
+          except Exception as e:
+              print('Aviso: o repertório online não pôde ser consultado. Permanecem os Congregacionais fornecidos nos backups:',type(e).__name__,str(e)[:140])
+              print('Total incorporado:',len(local))
+          PY
+      - name: Compilar APK de teste assinado
+        working-directory: android-build/generated
+        run: gradle --no-daemon --stacktrace assembleDebug
+      - name: Verificar API mínima e assinatura
+        run: |
+          APK=android-build/generated/app/build/outputs/apk/debug/app-debug.apk
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK" | tee android-build/v11-badging.txt
+          grep "sdkVersion:'17'" android-build/v11-badging.txt
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$APK"
+      - name: Publicar APK Moriah 1.1
+        uses: actions/upload-artifact@v4
+        with:
+          name: Moriah-Offline-1-1-Android-422
+          path: android-build/generated/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
