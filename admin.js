@@ -1,15 +1,22 @@
 (function(){'use strict';
- const OWNER='dp2comunicacoes-hub',REPO='grupo-louvor-vma',BRANCH='ad-vma-igreja';
- const PATH='data/site.json',API='https://api.github.com/repos/'+OWNER+'/'+REPO+'/contents/'+PATH;
+ const API='./api/admin';
  const $=id=>document.getElementById(id);
  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  let token='',revision='',draft=null,busy=false;
  const weekdays=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
  const status=(id,msg,error)=>{const e=$(id);e.textContent=msg||'';e.classList.toggle('error',!!error);};
- function encode64(text){const b=new TextEncoder().encode(text);let bin='';for(let i=0;i<b.length;i++)bin+=String.fromCharCode(b[i]);return btoa(bin);}
- function decode64(b64){const bin=atob(b64.replace(/\s+/g,'')),bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));return new TextDecoder('utf-8').decode(bytes);}
- function reqOptions(method,body){const x={method:method||'GET',cache:'no-store',headers:{'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}};if(body){x.headers['Content-Type']='application/json';x.body=JSON.stringify(body);}return x;}
- async function getContent(){const response=await fetch(API+'?ref='+encodeURIComponent(BRANCH)+'&t='+Date.now(),reqOptions('GET'));if(!response.ok)throw new Error(response.status===401||response.status===403?'Acesso negado. Verifique o token e a permissão Contents (leitura e escrita).':'Não foi possível carregar o arquivo público: HTTP '+response.status);const info=await response.json();if(!info.content||!info.sha)throw new Error('Arquivo não encontrado no formato esperado.');return {json:JSON.parse(decode64(info.content)),sha:info.sha};}
+ function reqOptions(method,body){
+  const headers={'Authorization':'Basic '+btoa('admin:'+token),'Accept':'application/json'};
+  if(body)headers['Content-Type']='application/json';
+  return {method:method||'GET',cache:'no-store',headers,body:body?JSON.stringify(body):undefined};
+ }
+ async function getContent(){
+  const response=await fetch(API+'?t='+Date.now(),reqOptions('GET'));
+  const info=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(info.error||(response.status===401?'Senha incorreta.':'Não foi possível carregar os dados online.'));
+  if(!info.data||!Number.isFinite(+info.data.version))throw new Error('Resposta inválida do servidor.');
+  return {json:info.data,sha:String(info.data.version),writable:!!info.writable};
+ }
  function selectTab(name){document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));document.querySelectorAll('[data-content]').forEach(el=>el.hidden=el.dataset.content!==name);}
  function churchFields(){document.querySelectorAll('[data-church]').forEach(input=>{input.value=draft.church[input.dataset.church]||'';});document.querySelectorAll('[data-church-check]').forEach(input=>{input.checked=!!draft.church[input.dataset.churchCheck];});}
  function renderServices(){const el=$('serviceEditor');el.innerHTML=draft.services.map((s,i)=>{
@@ -35,30 +42,29 @@
   if(!/^\d{14}$/.test((draft.church.pixKey||'').replace(/\D/g,'')))throw new Error('A chave Pix CNPJ deve ter 14 dígitos.');
   if(draft.church.pixVerified&&(!draft.church.pixMerchantName.trim()||!draft.church.pixMerchantCity.trim()))throw new Error('Para habilitar o Pix completo, confira o nome e a cidade do beneficiário.');
  }
- async function login(){if(busy)return;const t=$('githubToken').value.trim();if(!t){status('loginStatus','Informe seu token de acesso.',true);return;}
-  token=t;busy=true;$('loginBtn').disabled=true;status('loginStatus','Verificando permissão do GitHub…');
+ async function login(){if(busy)return;
+  const t=$('githubToken').value.trim();if(!t){status('loginStatus','Informe a senha do administrador.',true);return;}
+  token=t;busy=true;$('loginBtn').disabled=true;status('loginStatus','Entrando no painel…');
   try{
-   const user=await fetch('https://api.github.com/user',reqOptions('GET'));
-   if(!user.ok)throw new Error('Token inválido ou sem acesso à conta GitHub.');const profile=await user.json();
    const loaded=await getContent();draft=loaded.json;revision=loaded.sha;
-   $('githubUser').textContent=profile.login||'administrador';$('authBadge').textContent='Autorizado via GitHub';
+   $('githubUser').textContent='administrador da igreja';$('authBadge').textContent='Acesso autorizado';
    $('loginPanel').hidden=true;$('editorPanel').hidden=false;$('githubToken').value='';
-   renderForm();selectTab('cultos');status('publishStatus','Informações carregadas. Você já pode editar e publicar.',false);
-  }catch(e){token='';status('loginStatus',e.message||'Falha de autenticação.',true);}
+   renderForm();selectTab('cultos');
+   status('publishStatus',loaded.writable?'Pronto para editar e publicar.':'Leitura habilitada. Publicação precisa da configuração da credencial de escrita na Vercel.',!loaded.writable);
+  }catch(e){token='';status('loginStatus',e.message||'Falha ao entrar.',true);}
   finally{busy=false;$('loginBtn').disabled=false;}
  }
- async function publish(){if(busy||!token||!draft)return;try{validate();}catch(e){status('publishStatus',e.message,true);return;}
+ async function publish(){if(busy||!token||!draft)return;
+  try{validate();}catch(e){status('publishStatus',e.message,true);return;}
   if(!window.confirm('Deseja publicar estas informações no aplicativo da igreja?'))return;
-  busy=true;$('publishBtn').disabled=true;status('publishStatus','Enviando alterações ao GitHub…',false);
+  busy=true;$('publishBtn').disabled=true;status('publishStatus','Salvando informações online…',false);
   try{
-   draft.version=(Number(draft.version)||0)+1;draft.updatedAt=new Date().toISOString();
-   const json=JSON.stringify(draft,null,2)+'\n';
-   const body={message:'Atualizar avisos, cultos e informações da AD Vila Maria Augusta',content:encode64(json),sha:revision,branch:BRANCH};
-   const response=await fetch(API,reqOptions('PUT',body));const res=await response.json().catch(()=>({}));
-   if(!response.ok){if(response.status===409)throw new Error('Outro administrador alterou os dados. Recarregue para evitar sobrescrever informações.');throw new Error(res.message||'Não foi possível publicar (HTTP '+response.status+').');}
-   revision=res.content&&res.content.sha||revision;
-   status('publishStatus','✓ Alterações publicadas no GitHub! Os celulares receberão os novos dados ao conectar ou reabrir o aplicativo.',false);
-  }catch(e){draft.version=Math.max(1,Number(draft.version)-1);status('publishStatus',e.message,true);}
+   const response=await fetch(API,reqOptions('POST',{data:draft,revision:Number(revision)}));
+   const res=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(res.error||'Não foi possível publicar (HTTP '+response.status+').');
+   draft=res.data||draft;revision=String(draft.version||Number(revision)+1);
+   status('publishStatus','✓ Alterações publicadas! Os celulares recebem os dados ao abrir ou reconectar à internet.',false);
+  }catch(e){status('publishStatus',e.message||'Falha ao salvar.',true);}
   finally{busy=false;$('publishBtn').disabled=false;}
  }
  function init(){

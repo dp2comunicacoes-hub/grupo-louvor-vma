@@ -1,7 +1,7 @@
 (function(){'use strict';
  const REPO='dp2comunicacoes-hub/grupo-louvor-vma';
  const BRANCH='ad-vma-igreja';
- const RAW='https://raw.githubusercontent.com/'+REPO+'/'+BRANCH+'/data/site.json';
+ const RAW='./api/site';
  const LS='advma_content_backup_v1';
  const $=id=>document.getElementById(id);
  const WEEK=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
