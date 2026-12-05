@@ -76,11 +76,10 @@
  }
  function allUpcomingServices(){return allServices().map(nextOccurrence).filter(Boolean).sort((a,b)=>a.utc-b.utc);}
  function makeMonthOptions(selected,showAll){
-  const n=nowBrazil(),start=new Date(Date.UTC(n.y,n.mo-1,1));
-  const months=new Set();
-  for(let i=-12;i<22;i++){const d=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+i,1));months.add(localDate(d.getUTCFullYear(),d.getUTCMonth()+1,1).slice(0,7));}
-  for(const ev of state.events||[])if(ev.date)months.add(ev.date.slice(0,7));
-  for(const notice of state.notices||[])if(notice.date)months.add(notice.date.slice(0,7));
+  const n=nowBrazil(),months=new Set();
+  for(let year=n.y;year<=n.y+3;year++){
+   for(let month=(year===n.y?n.mo:1);month<=12;month++)months.add(localDate(year,month,1).slice(0,7));
+  }
   const opts=Array.from(months).sort();
   const top=showAll?'<option value="todos">Todos os meses</option>':'';
   return top+opts.map(x=>'<option value="'+x+'"'+(selected===x?' selected':'')+'>'+escapeHtml(monthLabel(x))+'</option>').join('');
