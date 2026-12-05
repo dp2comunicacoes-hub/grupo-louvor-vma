@@ -122,6 +122,22 @@ jobs:
               print('Aviso: o repertório online não pôde ser consultado. Permanecem os Congregacionais fornecidos nos backups:',type(e).__name__,str(e)[:140])
               print('Total incorporado:',len(local))
           PY
+      - name: Ajustar sintaxe para Java 8
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('android-build/generated/app/src/main/java/br/org/moriah/offline/MainActivity.java')
+          s=p.read_text(encoding='utf-8')
+          old=r'body.split("\n\s*\n")'
+          new=r'body.split("\\n\\s*\\n")'
+          assert old in s,'Trecho de estrofes não encontrado'
+          s=s.replace(old,new)
+          old=r'replaceAll("(?i)\.txt$"'
+          new=r'replaceAll("(?i)\\.txt$"'
+          assert old in s,'Expressão de extensão TXT não encontrada'
+          s=s.replace(old,new)
+          p.write_text(s,encoding='utf-8')
+          PY
       - name: Compilar APK de teste assinado
         working-directory: android-build/generated
         run: gradle --no-daemon --stacktrace assembleDebug
