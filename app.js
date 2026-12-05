@@ -272,7 +272,7 @@
   if(!state)return;
   const period=agendaPeriod(),sel=$('agendaMonth');
   if(sel){
-   const range=shortDate(period.start).slice(0,5)+' a '+shortDate(period.end).slice(0,5);
+   const week=currentWeekRange(),range=shortDate(week.start).slice(0,5)+' a '+shortDate(week.end).slice(0,5);
    sel.innerHTML='<option value="semana">Esta semana ('+range+')</option>'+makeMonthOptions(agendaMonth,false);
    sel.value=agendaMonth;
   }
