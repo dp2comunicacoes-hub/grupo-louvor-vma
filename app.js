@@ -95,6 +95,7 @@
   for(const s of allServices()){const o=occurrenceLocal(s,today);if(o&&new Date(today+'T12:00:00Z').getUTCDay()===Number(s.weekday))events.push(o.title+' às '+s.time);}
   for(const e of state.events||[]){if(e.active!==false&&e.date<=today&&String(e.endDate||e.date)>=today)events.push(e.title);}
   for(const b of state.birthdays||[]){if(b.active!==false&&+b.month===Number(today.slice(5,7))&&+b.day===Number(today.slice(8,10)))events.push('Aniversário de '+b.name);}
+  for(const n of state.notices||[]){if(n.active!==false&&n.date===today)events.push('Aviso: '+n.title);}
   return events;
  }
  function requestAppAlerts(){
@@ -110,7 +111,7 @@
   }).catch(()=>{msg.textContent='Não foi possível ativar neste navegador. Use o Google Agenda.';});
  }
  function showTodaysAlerts(force){
-  if(document.hidden||!state||Notification.permission!=='granted'||localStorage.getItem('ad_vma_foreground_alert')!=='1')return;
+  if(document.hidden||!state||!('Notification' in window)||Notification.permission!=='granted'||localStorage.getItem('ad_vma_foreground_alert')!=='1')return;
   const today=brazilToday(),key='ad_vma_foreground_sent_'+today;
   if(!force&&localStorage.getItem(key)==='1')return;
   const items=noticeTodaySummary();if(!items.length)return;

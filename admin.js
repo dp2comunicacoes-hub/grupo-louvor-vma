@@ -76,7 +76,7 @@
   if(!window.confirm(info))return;
   const payload=JSON.stringify(draft,null,2);
   // The issue contains only public church content. Authorization is enforced by the GitHub workflow.
-  let compressed='';try{if('CompressionStream' in window){const input=new TextEncoder().encode(payload);const cs=new CompressionStream('gzip');const writer=cs.writable.getWriter();await writer.write(input);await writer.close();const bytes=new Uint8Array(await new Response(cs.readable).arrayBuffer());let bin='';for(const byte of bytes)bin+=String.fromCharCode(byte);compressed=btoa(bin);}}catch(e){console.info('Compactação indisponível',e);}
+  let compressed='';try{if('CompressionStream' in window){const input=new TextEncoder().encode(payload);const cs=new CompressionStream('gzip');const output=new Response(cs.readable).arrayBuffer();const writer=cs.writable.getWriter();await writer.write(input);await writer.close();const bytes=new Uint8Array(await output);let bin='';for(const byte of bytes)bin+=String.fromCharCode(byte);compressed=btoa(bin);}}catch(e){console.info('Compactação indisponível',e);}
   const body=compressed?('Solicitação de atualização da agenda da igreja.\n\n<!--AD_VMA_GZIP_START-->\n'+compressed+'\n<!--AD_VMA_GZIP_END-->\n'):'Atualização das informações públicas do aplicativo AD Vila Maria Augusta.\n\n'+
     '<!--AD_VMA_JSON_START-->\n'+payload+'\n<!--AD_VMA_JSON_END-->\n\n'+
     'Gerado pelo painel da igreja. A publicação é aceita somente da conta autorizada.';
