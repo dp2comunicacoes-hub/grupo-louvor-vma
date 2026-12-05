@@ -273,7 +273,7 @@
    const weekday=WEEK[new Date(ev.date+'T12:00:00Z').getUTCDay()];
    const dateText=weekday+', '+shortDate(ev.date);
    const time=ev.time?prettyTime(ev.time):'Horário a confirmar';
-   const description=ev.kind==='evento'?(ev.body||'Programação especial'):(ev.body||'Programação da igreja');
+   const description=ev.kind==='evento'?(ev.body||''):'';
    return '<article class="home-week-card"><div class="home-week-date">'+escapeHtml(dateText)+'</div><h3>'+escapeHtml(ev.title||'Culto')+'</h3><div class="home-week-time">◷ '+escapeHtml(time)+'</div>'+(description?'<p>'+escapeHtml(description)+'</p>':'')+(ev.endDate&&ev.endDate!==ev.date?'<small>Até '+escapeHtml(shortDate(ev.endDate))+'</small>':'')+'<button type="button" class="calendar-button" data-event-cal="'+escapeHtml(ev.id)+'" data-occur-date="'+escapeHtml(ev.date)+'">+ Google Agenda</button></article>';
   }).join('');
  }
