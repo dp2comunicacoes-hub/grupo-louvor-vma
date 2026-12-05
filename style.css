@@ -36,3 +36,14 @@
 .pix-bank .pix-field strong.pix-key{font-size:23px;letter-spacing:.01em}
 .bottom-nav .nav-item{width:20%}
 @media(max-width:390px){.agenda-tab{padding:9px 7px;font-size:10px}.pix-bank .pix-field strong.pix-key{font-size:21px}.bottom-nav .nav-item{font-size:9px}}
+
+/* Avisos do dia e período semanal, preservando o restante do visual. */
+.today-panel{background:#fff;border:1px solid #d1deed;border-left:4px solid var(--gold);border-radius:15px;padding:17px;margin-bottom:21px;box-shadow:var(--shadow)}
+.today-heading{margin-bottom:12px}.today-eyebrow{display:block;color:#9b7029;font-size:11px;font-weight:800;letter-spacing:.03em}
+.today-heading h2{margin:5px 0 3px;color:var(--blue-dark);font-size:20px;line-height:1.3}
+.today-heading p{color:var(--muted);font-size:12px;margin:0;line-height:1.5}
+.today-items{display:grid;gap:8px}.today-item{display:flex;gap:11px;align-items:flex-start;background:#f6f9fd;padding:11px;border-radius:10px}
+.today-time{background:#e5eef9;border-radius:7px;padding:7px 6px;min-width:61px;text-align:center;color:var(--blue-dark);font-size:12px;font-weight:800}
+.today-info{min-width:0;display:flex;flex-direction:column;gap:3px}.today-info strong{font-size:13px;line-height:1.35;color:var(--ink)}
+.today-info small{font-size:11px;color:var(--muted)}.agenda-period-caption{color:var(--blue-dark);font-size:12px;line-height:1.45;margin:-5px 2px 0;font-weight:700}
+@media(max-width:390px){.today-panel{padding:13px}.today-heading h2{font-size:18px}.today-item{padding:9px}}
