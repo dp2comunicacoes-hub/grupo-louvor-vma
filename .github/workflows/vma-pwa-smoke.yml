@@ -1,0 +1,31 @@
+name: AD VMA - Teste online do PWA
+on:
+  push:
+    branches: [ad-vma-igreja]
+  workflow_dispatch:
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Conferir página pública
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --max-time 20 "https://ad-vila-maria-augusta.vercel.app/" > /tmp/vma-home.html
+          grep -qi "Vila Maria Augusta" /tmp/vma-home.html
+      - name: Conferir leitura dos cultos online
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --max-time 20 "https://ad-vila-maria-augusta.vercel.app/api/site?smoke=1" > /tmp/vma-data.json
+          python3 - <<'PY'
+          import json
+          s=json.load(open('/tmp/vma-data.json'))
+          assert s.get('church',{}).get('name')
+          assert len(s['services'])==4
+          assert s['church']['pixKey']=='62900964000143'
+          print('OK: Igreja, 4 cultos e Pix disponíveis online')
+          PY
+      - name: Conferir que admin requer senha
+        run: |
+          status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 20 "https://ad-vila-maria-augusta.vercel.app/api/admin")
+          echo "HTTP status admin: $status"
+          test "$status" = 401
