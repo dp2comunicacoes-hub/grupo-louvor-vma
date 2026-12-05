@@ -85,11 +85,43 @@
   if(item.recurrence)q.set('recur',item.recurrence);
   return 'https://calendar.google.com/calendar/render?'+q.toString();
  }
+ function androidCalendarIntent(item){
+  const parts=String(item.date||'').slice(0,10).split('-').map(Number);
+  const [year,month,day]=parts;
+  const hasTime=!!item.time;
+  const [hour,minute]=hasTime?item.time.split(':').map(Number):[0,0];
+  const start=Date.UTC(year,month-1,day,hour+(hasTime?3:0),minute);
+  let end;
+  if(hasTime){
+   end=start+Math.max(30,Number(item.duration)||90)*60000;
+  }else{
+   const last=String(item.endDate||item.date||'').slice(0,10).split('-').map(Number);
+   end=Date.UTC(last[0],last[1]-1,last[2]+1);
+  }
+  const encode=x=>encodeURIComponent(String(x||''));
+  const area=item.area==='sede'?'São Miguel Paulista - Sede':'Vila Maria Augusta';
+  const title=item.title+' — AD '+area;
+  const location=item.area==='sede'?'Assembleia de Deus em São Miguel Paulista — Sede':state.church.address||'';
+  const fields=[
+   'scheme=content','action=android.intent.action.INSERT','type=vnd.android.cursor.dir/event',
+   'package=com.google.android.calendar',
+   'S.title='+encode(title),'S.description='+encode((item.body||'')+'\\nAgenda informativa da igreja.'),
+   'S.eventLocation='+encode(location),
+   'l.beginTime='+start,'l.endTime='+end,'B.allDay='+(!hasTime)
+  ];
+  if(item.recurrence)fields.push('S.rrule='+encode(item.recurrence.replace(/^RRULE:/,'')));
+  fields.push('S.browser_fallback_url='+encode(googleCalendarLink(item)));
+  return 'intent://com.android.calendar/events#Intent;'+fields.join(';')+';end';
+ }
  function openCalendar(item){
   if(!item||!item.date)return;
-  // No celular, abrir diretamente: permite ao sistema encaminhar para o app do Google Agenda
-  // e evita a nova janela de navegador com visualização de desktop.
-  const mobile=(navigator.userAgentData&&navigator.userAgentData.mobile)||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  // Android: solicitar diretamente ao Google Agenda instalado que crie o evento.
+  // Se o navegador impedir a integração nativa, usar o editor web como alternativa.
+  if(/Android/i.test(navigator.userAgent)){
+   window.location.href=androidCalendarIntent(item);
+   return;
+  }
+  const mobile=(navigator.userAgentData&&navigator.userAgentData.mobile)||/iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
   const link=document.createElement('a');link.href=googleCalendarLink(item);link.target=mobile?'_self':'_blank';link.rel='noopener noreferrer';document.body.appendChild(link);link.click();link.remove();
   if(!mobile)toast('Google Agenda aberto. Confira e toque em Salvar; ative os alertas no Google Agenda.');
  }
