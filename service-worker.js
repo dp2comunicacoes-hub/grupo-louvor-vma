@@ -1,58 +1,10 @@
-const CACHE_NAME = 'grupo-louvor-vma-v31-5-1-assets-root';
-const APP_SHELL = [
-  './', './index.html', './style.css', './app.js', './seed-data.js', './sync-config.js',
-  './manifest.webmanifest', './logo-louvor.webp', './logo-igreja.png', './favicon.png',
-  './icon-192.png', './icon-512.png', './assets/logo-louvor.webp', './assets/logo-igreja.png',
-  './assets/icons/icon-192.png', './assets/icons/icon-512.png'
-];
-
-self.addEventListener('install', (event) => {
-  self.skipWaiting();
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL.map(url => new Request(url, { cache: 'reload' }))).catch(() => undefined)));
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil((async () => {
-    const names = await caches.keys();
-    await Promise.all(names.filter(name => name !== CACHE_NAME).map(name => caches.delete(name)));
-    await self.clients.claim();
-  })());
-});
-
-self.addEventListener('fetch', (event) => {
-  const req = event.request;
-  if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-  if (url.origin !== location.origin) return;
-  const isShell = /\/(index\.html|app\.js|style\.css|seed-data\.js|sync-config\.js|service-worker\.js|manifest\.webmanifest)$/.test(url.pathname) || url.pathname.endsWith('/');
-  event.respondWith(isShell ? networkFirst(req) : cacheFirst(req));
-});
-
-async function networkFirst(req) {
-  const cache = await caches.open(CACHE_NAME);
-  try {
-    const fresh = await fetch(req, { cache: 'no-store' });
-    cache.put(req, fresh.clone());
-    return fresh;
-  } catch {
-    const cached = await cache.match(req);
-    return cached || caches.match('./index.html');
-  }
-}
-
-async function cacheFirst(req) {
-  const cache = await caches.open(CACHE_NAME);
-  const cached = await cache.match(req);
-  if (cached) return cached;
-  try {
-    const fresh = await fetch(req);
-    cache.put(req, fresh.clone());
-    return fresh;
-  } catch {
-    return new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
-  }
-}
-
-self.addEventListener('message', event => {
-  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
+const CACHE='ad-vma-shell-v1';
+const APP=['./','./index.html','./style.css','./app.js','./manifest.webmanifest','./assets/logo-igreja.webp','./assets/icon-192.png','./assets/icon-512.png','./data/site.json'];
+self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(APP)).then(()=>self.skipWaiting()));});
+self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));});
+self.addEventListener('fetch',event=>{
+ if(event.request.method!=='GET'||!event.request.url.startsWith(self.location.origin))return;
+ const url=new URL(event.request.url);
+ if(url.pathname.endsWith('/data/site.json')){event.respondWith(fetch(event.request).then(resp=>{if(resp.ok){const copy=resp.clone();caches.open(CACHE).then(cache=>cache.put('./data/site.json',copy));}return resp;}).catch(()=>caches.match('./data/site.json')));return;}
+ event.respondWith(fetch(event.request).then(resp=>{if(resp.ok&&!url.pathname.includes('/admin')){const copy=resp.clone();caches.open(CACHE).then(cache=>cache.put(event.request,copy));}return resp;}).catch(()=>caches.match(event.request).then(cached=>cached||(event.request.mode==='navigate'?caches.match('./index.html'):Response.error()))));
 });

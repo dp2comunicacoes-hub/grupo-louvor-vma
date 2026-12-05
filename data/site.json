@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "version": 1,
+  "updatedAt": "2026-12-05T14:00:00Z",
+  "church": {
+    "name": "Assembleia de Deus — Vila Maria Augusta",
+    "ministry": "Igreja Evangélica Assembleia de Deus em São Miguel Paulista",
+    "subtitle": "Vila Maria Augusta • Itaquaquecetuba/SP",
+    "address": "Rua Tiradentes, 272 — Vila Maria Augusta, Itaquaquecetuba, SP",
+    "pixKey": "62900964000143",
+    "pixBank": "Banco do Brasil",
+    "pixMerchantName": "",
+    "pixMerchantCity": "ITAQUAQUECETUBA",
+    "pixVerified": false,
+    "welcome": "Seja bem-vindo à nossa igreja! Acompanhe os cultos, comunicados e eventos da congregação."
+  },
+  "services": [
+    {"id":"ter-ensino","weekday":2,"time":"19:30","duration":90,"title":"Culto de Ensino","description":"Terça-feira • 19h30"},
+    {"id":"qui-oracao","weekday":4,"time":"19:30","duration":90,"title":"Culto de Oração","description":"Quinta-feira • 19h30"},
+    {"id":"dom-ebd","weekday":0,"time":"08:30","duration":90,"title":"Escola Bíblica Dominical (EBD)","description":"Domingo • 8h30"},
+    {"id":"dom-familia","weekday":0,"time":"18:30","duration":120,"title":"Culto da Família","description":"Domingo • 18h30"}
+  ],
+  "notices": [],
+  "events": []
+}

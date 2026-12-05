@@ -1,51 +1,28 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#101827" />
-  <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <meta name="description" content="Grupo Louvor V.M.A — App offline para louvores, hinos, avisos e exercícios do grupo de louvor." />
-  <title>Grupo Louvor V.M.A 3.1.5</title>
-  <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="icon" href="favicon.png" />
-  <link rel="apple-touch-icon" href="icon-192.png" />
-  <link rel="stylesheet" href="style.css" />
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#204a7b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="AD Vila Maria Augusta">
+<title>AD Vila Maria Augusta | Cultos e comunicados</title>
+<meta name="description" content="Agenda de cultos, comunicados, eventos e Pix da Assembleia de Deus Vila Maria Augusta em Itaquaquecetuba.">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./assets/icon-192.png"><link rel="apple-touch-icon" href="./assets/icon-192.png"><link rel="stylesheet" href="./style.css?v=1">
 </head>
 <body>
-  <noscript>Este aplicativo precisa de JavaScript ativado para funcionar.</noscript>
-  <div id="app" class="app-shell">
-    <header class="topbar" id="topbar">
-      <button class="icon-btn only-mobile" id="btnBack" title="Voltar" aria-label="Voltar">‹</button>
-      <div class="brand">
-        <img src="logo-louvor.webp" class="brand-logo app-logo" alt="Logo Louvor e Adoração" />
-        <div>
-          <strong>Grupo Louvor V.M.A</strong>
-          <span>Assembleia de Deus • Vila Maria Augusta</span>
-        </div>
-      </div>
-      <img src="logo-igreja.png" class="brand-logo church-logo" alt="Logo Vila Maria Augusta" />
-      <button class="icon-btn" id="installBtn" hidden title="Instalar app">⇩</button>
-      <button class="icon-btn" id="topAdminBtn" title="Admin" aria-label="Admin">⚙</button>
-      <button class="icon-btn" id="refreshBtn" title="Atualizar app" aria-label="Atualizar app">↻</button>
-    </header>
-
-    <main id="main" class="main" tabindex="-1"></main>
-
-    <nav class="bottom-nav" aria-label="Menu principal">
-      <button data-nav="home" class="nav-btn active"><span>⌂</span><small>Home</small></button>
-      <button data-nav="exercicios" class="nav-btn"><span>🗣</span><small>Exercícios</small></button>
-      <button data-nav="harpa" class="nav-btn"><span>H</span><small>Harpa</small></button>
-      <button data-nav="congregacionais" class="nav-btn"><span>♪</span><small>Louvores</small></button>
-      <button data-nav="comunicados" class="nav-btn"><span>!</span><small>Avisos</small></button>
-    </nav>
-  </div>
-
-  <div id="modal" class="modal" hidden></div>
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
-
-  <script src="sync-config.js"></script>
-  <script src="seed-data.js"></script>
-  <script src="app.js"></script>
-</body>
-</html>
+<div class="app-shell">
+<header class="topbar"><div class="brand-small"><span class="brand-icon"><img src="./assets/icon-192.png" alt="Logotipo da Assembleia de Deus Vila Maria Augusta"></span><span><strong>AD VILA MARIA AUGUSTA</strong><small>Itaquaquecetuba • SP</small></span></div><span id="connection" class="status"><span class="status-dot"></span> Conectado</span></header>
+<main id="main">
+<section class="hero" aria-labelledby="heading-hero"><div class="hero-shine"></div><img class="hero-logo" src="./assets/logo-igreja.webp" alt="Emblema da Igreja Evangélica Assembleia de Deus em São Miguel Paulista, Vila Maria Augusta"><div class="hero-copy"><span class="hero-kicker">BEM-VINDO À NOSSA CONGREGAÇÃO</span><h1 id="heading-hero">Nossa igreja,<br>mais perto de você.</h1><p id="welcome">Cultos, comunicados e tudo o que acontece na Vila Maria Augusta.</p></div></section>
+<section class="section-section" id="inicio" aria-label="Próximo culto"><div class="section-heading"><span class="eyebrow">NOSSA PROGRAMAÇÃO</span><h2>Próximo culto</h2></div><div class="next-service" id="nextService"><span class="loading">Carregando programação…</span></div></section>
+<section class="section-section" id="cultos" aria-label="Programação semanal"><div class="section-heading"><span class="eyebrow">PARTICIPE COM A GENTE</span><h2>Nossos cultos</h2><p>Toque em um culto para adicionar ao calendário do celular.</p></div><div class="service-list" id="services"></div></section>
+<section class="section-section" id="avisos" aria-label="Comunicados"><div class="section-heading line-heading"><div><span class="eyebrow">FIQUE POR DENTRO</span><h2>Comunicados</h2></div><span class="mini-counter" id="noticeCount">0 avisos</span></div><div id="notices" class="notice-list"></div></section>
+<section class="section-section" id="eventos" aria-label="Eventos"><div class="section-heading"><span class="eyebrow">AGENDA ESPECIAL</span><h2>Próximos eventos</h2></div><div id="events" class="events-list"></div></section>
+<section class="section-section" id="contribua" aria-label="Dízimos e ofertas"><div class="section-heading"><span class="eyebrow">CONTRIBUA COM A OBRA</span><h2>Dízimos e ofertas</h2></div><div class="pix-card"><div class="pix-top"><span class="pix-glyph" aria-hidden="true">◇</span><span><strong>Contribua pelo Pix</strong><small>É rápido e seguro pelo app do seu banco.</small></span></div><div class="pix-bank"><span>CHAVE PIX • CNPJ</span><strong id="pixMasked">62.900.964/0001-43</strong><span id="pixBank">Banco do Brasil</span></div><button class="primary-button" id="copyPix" type="button">▣ &nbsp; Copiar chave Pix</button><button class="outline-button hidden" id="copyFullPix" type="button">Copiar Pix Copia e Cola completo</button><p class="pix-note">Depois de colar no aplicativo do seu banco, <strong>confira o nome do beneficiário</strong> antes de confirmar a contribuição.</p></div></section>
+<section class="section-section" id="contato" aria-label="Onde estamos"><div class="section-heading"><span class="eyebrow">NOS ENCONTRE</span><h2>Venha nos visitar</h2></div><div class="address-card"><span class="location-pin">⌖</span><div><strong>AD Vila Maria Augusta</strong><p id="addressText">Rua Tiradentes, 272 — Vila Maria Augusta, Itaquaquecetuba, SP</p><a class="map-link" id="mapLink" href="https://www.google.com/maps/search/?api=1&amp;query=Rua%20Tiradentes%20272%20Vila%20Maria%20Augusta%20Itaquaquecetuba" target="_blank" rel="noopener noreferrer">Abrir localização no mapa ↗</a></div></div></section>
+<section class="install-banner" id="installBanner"><div><strong>Instale no seu celular</strong><p>Acesse os cultos e avisos com um toque, direto da tela inicial.</p></div><button class="white-button" id="installBtn" type="button">Como instalar</button></section>
+<footer class="footer"><img src="./assets/icon-192.png" alt="" loading="lazy"><p>Assembleia de Deus • Vila Maria Augusta<br><span>São Miguel Paulista · Itaquaquecetuba/SP</span></p><p class="last-update" id="lastUpdate"></p></footer>
+</main>
+<nav class="bottom-nav" aria-label="Navegação principal"><a href="#inicio" class="nav-item current" data-nav="inicio"><span class="nav-ico">⌂</span><span>Início</span></a><a href="#cultos" class="nav-item" data-nav="cultos"><span class="nav-ico">▦</span><span>Cultos</span></a><a href="#avisos" class="nav-item" data-nav="avisos"><span class="nav-ico">▣</span><span>Avisos</span></a><a href="#contribua" class="nav-item" data-nav="contribua"><span class="nav-ico">◇</span><span>Pix</span></a></nav>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog id="installDialog"><div class="dialog-header"><h2>Instalar o aplicativo</h2><button type="button" id="closeDialog" class="icon-close" aria-label="Fechar">×</button></div><div class="dialog-content"><p><strong>No Android:</strong> abra o menu ⋮ do navegador e escolha <b>Instalar aplicativo</b> ou <b>Adicionar à tela inicial</b>.</p><p><strong>No iPhone:</strong> abra no Safari, toque em Compartilhar e escolha <b>Adicionar à Tela de Início</b>.</p><p>A instalação depende do modelo do celular. Você também pode continuar usando diretamente pelo link.</p></div></dialog>
+<script defer src="./app.js?v=1"></script>
+</body></html>
