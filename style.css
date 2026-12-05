@@ -47,3 +47,19 @@
 .today-info{min-width:0;display:flex;flex-direction:column;gap:3px}.today-info strong{font-size:13px;line-height:1.35;color:var(--ink)}
 .today-info small{font-size:11px;color:var(--muted)}.agenda-period-caption{color:var(--blue-dark);font-size:12px;line-height:1.45;margin:-5px 2px 0;font-weight:700}
 @media(max-width:390px){.today-panel{padding:13px}.today-heading h2{font-size:18px}.today-item{padding:9px}}
+
+/* Resumos da página inicial: leitura clara no celular, sem mudar as demais seções. */
+.home-week-list{display:grid;gap:11px}
+.home-week-card{background:#fff;border:1px solid var(--stroke);border-radius:14px;padding:18px;box-shadow:var(--shadow)}
+.home-week-date{font-size:14px;font-weight:800;color:var(--blue-dark);margin-bottom:7px}
+.home-week-card h3{font-size:19px;line-height:1.34;color:var(--ink);margin:0 0 7px;font-weight:800}
+.home-week-time{font-size:16px;font-weight:750;color:var(--blue);margin-bottom:7px}
+.home-week-card p{font-size:13.5px;line-height:1.6;color:var(--muted);margin:0 0 11px}
+.home-week-card small{display:block;color:var(--muted);font-size:12px;margin-bottom:8px}
+.home-week-card .calendar-button{margin-top:5px;min-height:44px}
+.birthday-list{display:grid;gap:9px}
+.birthday-row{display:flex;align-items:center;gap:13px;background:#fff;border:1px solid var(--stroke);border-radius:12px;padding:13px 15px;box-shadow:var(--shadow)}
+.birthday-day{flex:0 0 61px;background:#e9f0fa;color:var(--blue-dark);text-align:center;border-radius:9px;padding:11px 5px;font-weight:800;font-size:14px}
+.birthday-row strong{font-size:16px;line-height:1.4;color:var(--ink);font-weight:750;overflow-wrap:anywhere}
+.birthday-month-heading{margin-top:25px}
+@media(min-width:700px){.home-week-list{grid-template-columns:repeat(2,minmax(0,1fr))}.birthday-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
