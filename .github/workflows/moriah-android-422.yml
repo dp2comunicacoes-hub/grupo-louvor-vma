@@ -19,8 +19,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: SDK do Android
-        uses: android-actions/setup-android@v3
+      - name: Android SDK presente no runner
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          command -v sdkmanager || true
+          ls -l "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" || true
       - name: Instalar Android SDK 34
         shell: bash
         run: |
