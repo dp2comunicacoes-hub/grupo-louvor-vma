@@ -50,23 +50,36 @@
    $('githubUser').textContent='administrador da igreja';$('authBadge').textContent='Acesso autorizado';
    $('loginPanel').hidden=true;$('editorPanel').hidden=false;$('githubToken').value='';
    renderForm();selectTab('cultos');
-   status('publishStatus',loaded.writable?'Pronto para editar e publicar.':'Leitura habilitada. Publicação precisa da configuração da credencial de escrita na Vercel.',!loaded.writable);
+   status('publishStatus',loaded.writable?'Pronto para preparar publicações pelo GitHub.':'Leitura habilitada. Publicação precisa da configuração da credencial de escrita na Vercel.',!loaded.writable);
   }catch(e){token='';status('loginStatus',e.message||'Falha ao entrar.',true);}
   finally{busy=false;$('loginBtn').disabled=false;}
  }
- async function publish(){if(busy||!token||!draft)return;
+ async function publish(){
+  if(busy||!token||!draft)return;
   try{validate();}catch(e){status('publishStatus',e.message,true);return;}
-  if(!window.confirm('Deseja publicar estas informações no aplicativo da igreja?'))return;
-  busy=true;$('publishBtn').disabled=true;status('publishStatus','Salvando informações online…',false);
-  try{
-   const response=await fetch(API,reqOptions('POST',{data:draft,revision:Number(revision)}));
-   const res=await response.json().catch(()=>({}));
-   if(!response.ok)throw new Error(res.error||'Não foi possível publicar (HTTP '+response.status+').');
-   draft=res.data||draft;revision=String(draft.version||Number(revision)+1);
-   status('publishStatus','✓ Alterações publicadas! Os celulares recebem os dados ao abrir ou reconectar à internet.',false);
-  }catch(e){status('publishStatus',e.message||'Falha ao salvar.',true);}
-  finally{busy=false;$('publishBtn').disabled=false;}
+  const info='Na próxima tela, entre na conta GitHub da igreja e clique em "Submit new issue" (Criar solicitação). O GitHub publicará os avisos automaticamente. Deseja continuar?';
+  if(!window.confirm(info))return;
+  const payload=JSON.stringify(draft,null,2);
+  // The issue contains only public church content. Authorization is enforced by the GitHub workflow.
+  const body='Atualização das informações públicas do aplicativo AD Vila Maria Augusta.\n\n'+
+    '<!--AD_VMA_JSON_START-->\n'+payload+'\n<!--AD_VMA_JSON_END-->\n\n'+
+    'Gerado pelo painel da igreja. A publicação é aceita somente da conta autorizada.';
+  const title='[AD-VMA] Publicar alterações — '+new Date().toLocaleString('pt-BR');
+  const url='https://github.com/dp2comunicacoes-hub/grupo-louvor-vma/issues/new?title='+
+     encodeURIComponent(title)+'&body='+encodeURIComponent(body);
+  if(url.length>7800){
+   // Rare fallback for very large numbers of notices: edit the JSON file directly in GitHub.
+   try{
+     await navigator.clipboard.writeText(payload);
+     window.open('https://github.com/dp2comunicacoes-hub/grupo-louvor-vma/edit/ad-vma-igreja/data/site.json','_blank','noopener');
+     status('publishStatus','Conteúdo muito grande para a confirmação automática. O JSON foi copiado. Na página do GitHub, substitua o conteúdo por ele e clique em Commit changes.',false);
+   }catch(e){status('publishStatus','A solicitação ficou grande. Use o GitHub para editar data/site.json e confirme a alteração.',true);}
+   return;
+  }
+  window.open(url,'_blank','noopener');
+  status('publishStatus','Abrimos o GitHub em outra aba. Clique no botão verde "Submit new issue" para confirmar a publicação. O processo leva alguns instantes; depois atualize esta página.',false);
  }
+
  function init(){
   $('loginBtn').addEventListener('click',login);
   $('githubToken').addEventListener('keydown',e=>{if(e.key==='Enter')login();});
