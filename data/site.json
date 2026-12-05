@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "version": 7,
-  "updatedAt": "2026-12-05T17:25:13.156Z",
+  "version": 8,
+  "updatedAt": "2026-12-05T17:26:33.284Z",
   "church": {
     "name": "Assembleia de Deus — Vila Maria Augusta",
     "ministry": "Igreja Evangélica Assembleia de Deus em São Miguel Paulista",
@@ -257,5 +257,307 @@
       "active": true
     }
   ],
-  "birthdays": []
+  "birthdays": [
+    {
+      "id": "vma-533ab33711308537f265",
+      "name": "Adriano Ferreira de Oliveira",
+      "month": 7,
+      "day": 3,
+      "active": true
+    },
+    {
+      "id": "vma-e9fc51fa6e461a2f8ef1",
+      "name": "Ágatha Vitória",
+      "month": 7,
+      "day": 11,
+      "active": true
+    },
+    {
+      "id": "vma-5accdae9242b4afa2d6c",
+      "name": "Aleilma da Silva Souza",
+      "month": 2,
+      "day": 27,
+      "active": true
+    },
+    {
+      "id": "vma-88698329e3eec59f4b30",
+      "name": "Anita José de Souza Araujo",
+      "month": 5,
+      "day": 23,
+      "active": true
+    },
+    {
+      "id": "vma-43905cde97048f4f6e3a",
+      "name": "Bianca da Silva Bosisio",
+      "month": 7,
+      "day": 14,
+      "active": true
+    },
+    {
+      "id": "vma-b7f175f35a911ef781c6",
+      "name": "Camila Lioi Perez",
+      "month": 5,
+      "day": 12,
+      "active": true
+    },
+    {
+      "id": "vma-bf4dd360e1ee78b46c00",
+      "name": "Celina Maria de Jesus Lioi",
+      "month": 7,
+      "day": 31,
+      "active": true
+    },
+    {
+      "id": "vma-88c0dfdfc725d718c483",
+      "name": "Daniel Pereira Viana Ferreira",
+      "month": 4,
+      "day": 30,
+      "active": true
+    },
+    {
+      "id": "vma-2b6560340a9cfb3ec9ac",
+      "name": "Diego Perez de Souza",
+      "month": 1,
+      "day": 15,
+      "active": true
+    },
+    {
+      "id": "vma-3a2fd59ed1c116e48e7a",
+      "name": "Dilza Miranda Santana Bispo",
+      "month": 5,
+      "day": 5,
+      "active": true
+    },
+    {
+      "id": "vma-c9081640edd54614b0e8",
+      "name": "Emanuel Café dos Santos",
+      "month": 4,
+      "day": 29,
+      "active": true
+    },
+    {
+      "id": "vma-a8ac519dbd8b44ac75b9",
+      "name": "Fabiana Silva de Amorim",
+      "month": 2,
+      "day": 26,
+      "active": true
+    },
+    {
+      "id": "vma-e5f0cf3fa0fcd7a15ab6",
+      "name": "Geni Gonçalves da Silva",
+      "month": 11,
+      "day": 22,
+      "active": true
+    },
+    {
+      "id": "vma-bcb741d4e52d3e32a00a",
+      "name": "Geovanna Alexia",
+      "month": 4,
+      "day": 13,
+      "active": true
+    },
+    {
+      "id": "vma-afa747455d3224de1547",
+      "name": "Gilberto Inácio da Silva",
+      "month": 3,
+      "day": 30,
+      "active": true
+    },
+    {
+      "id": "vma-057341b601bc3365142f",
+      "name": "Jair Maria de Jesus",
+      "month": 8,
+      "day": 10,
+      "active": true
+    },
+    {
+      "id": "vma-bc15d3825a0f7c710c8c",
+      "name": "Jeferson Inácio da Silva",
+      "month": 3,
+      "day": 4,
+      "active": true
+    },
+    {
+      "id": "vma-38efa421ff04f4d6837a",
+      "name": "João Batista de Almeida",
+      "month": 5,
+      "day": 27,
+      "active": true
+    },
+    {
+      "id": "vma-cc8f8b3dbdf46b0ced6c",
+      "name": "Joelma Isabel Nagai",
+      "month": 5,
+      "day": 6,
+      "active": true
+    },
+    {
+      "id": "vma-24bff7b8c04e5b6b934c",
+      "name": "Jonatas de Souza Araujo",
+      "month": 8,
+      "day": 13,
+      "active": true
+    },
+    {
+      "id": "vma-515035743f023fba4638",
+      "name": "José Bezerra da Silva",
+      "month": 4,
+      "day": 7,
+      "active": true
+    },
+    {
+      "id": "vma-06ec81d59bdae2a8e746",
+      "name": "Juscélia Aparecida Mendes Machado",
+      "month": 7,
+      "day": 19,
+      "active": true
+    },
+    {
+      "id": "vma-c2ff4b33ae1c31d6073c",
+      "name": "Kauany Cristina Viana Ferreria",
+      "month": 1,
+      "day": 2,
+      "active": true
+    },
+    {
+      "id": "vma-6138b8f76b230bb77929",
+      "name": "Luciana Messias Rios da Silva",
+      "month": 6,
+      "day": 16,
+      "active": true
+    },
+    {
+      "id": "vma-0bb6611f87326c4fb8dd",
+      "name": "Marcelo Pereira Viana Ferreira",
+      "month": 11,
+      "day": 26,
+      "active": true
+    },
+    {
+      "id": "vma-f6f6876f49875d2350c1",
+      "name": "Maria Joana",
+      "month": 6,
+      "day": 7,
+      "active": true
+    },
+    {
+      "id": "vma-9c25ad16411b17d46d4a",
+      "name": "Nélia Ferreira de Oliveira",
+      "month": 8,
+      "day": 3,
+      "active": true
+    },
+    {
+      "id": "vma-e61445644dd7763fe6d6",
+      "name": "Nicollas bispo",
+      "month": 6,
+      "day": 9,
+      "active": true
+    },
+    {
+      "id": "vma-a07957760e12adf1ac5c",
+      "name": "Pedro Henrique Santiago Rios da Silva",
+      "month": 2,
+      "day": 15,
+      "active": true
+    },
+    {
+      "id": "vma-19eb3f9ebc0fc27a86d7",
+      "name": "Renata Michelle Costa da Silva",
+      "month": 5,
+      "day": 15,
+      "active": true
+    },
+    {
+      "id": "vma-0bdbfb78be273e5f0fd0",
+      "name": "Rita da Silva Lima",
+      "month": 5,
+      "day": 23,
+      "active": true
+    },
+    {
+      "id": "vma-4648a7ce93497ed1e1a6",
+      "name": "Rogério Santiago Bispo",
+      "month": 11,
+      "day": 8,
+      "active": true
+    },
+    {
+      "id": "vma-baa46a8828d5e3c4acea",
+      "name": "Rosendo Roque de Santana",
+      "month": 4,
+      "day": 8,
+      "active": true
+    },
+    {
+      "id": "vma-74bf45555672f181d66f",
+      "name": "Ryan Cavalcante Santana Bispo",
+      "month": 9,
+      "day": 26,
+      "active": true
+    },
+    {
+      "id": "vma-01bc1c4179475c16245b",
+      "name": "Sara Pereira Viana da Silva",
+      "month": 1,
+      "day": 17,
+      "active": true
+    },
+    {
+      "id": "vma-777986acf4b1309e8c4a",
+      "name": "Sebastião Sérgio da Silva Araujo",
+      "month": 1,
+      "day": 20,
+      "active": true
+    },
+    {
+      "id": "vma-c8fafd123810d488d5f0",
+      "name": "Shirlei Rosana Félix de A. Silva",
+      "month": 9,
+      "day": 25,
+      "active": true
+    },
+    {
+      "id": "vma-23a39d0ff9aa40a5150b",
+      "name": "Solidade do Carmo Lima",
+      "month": 11,
+      "day": 23,
+      "active": true
+    },
+    {
+      "id": "vma-13ec1567970442820079",
+      "name": "Tereza de Souza",
+      "month": 3,
+      "day": 5,
+      "active": true
+    },
+    {
+      "id": "vma-78024772ff083fafff3d",
+      "name": "Tomaz Rogério Nagai",
+      "month": 4,
+      "day": 27,
+      "active": true
+    },
+    {
+      "id": "vma-843a9598c278bf522914",
+      "name": "Vagner",
+      "month": 4,
+      "day": 1,
+      "active": true
+    },
+    {
+      "id": "vma-45bc370c795a18ae52ec",
+      "name": "Valéria Cristina Pereira Viana",
+      "month": 1,
+      "day": 13,
+      "active": true
+    },
+    {
+      "id": "vma-9b50ca69896d20474a14",
+      "name": "Wilson Carlos Rissato",
+      "month": 9,
+      "day": 12,
+      "active": true
+    }
+  ]
 }
