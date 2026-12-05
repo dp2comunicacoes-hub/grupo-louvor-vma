@@ -99,16 +99,33 @@ counts=[]
 for number,(filename,title,abbr) in enumerate(BOOKS,1):
     txt=z.read(str(contents[filename+'.txt'])).decode('utf-8-sig')
     verses=parse_book(txt)
+    if filename=='mar':
+        # O arquivo-fonte marcou Marcos 5:19 como continuação de 5:18.
+        corrected=[]
+        for chap,v,t in verses:
+            if chap==5 and v==18 and 'Porém Jesus' in t:
+                before,after=t.split('Porém Jesus',1)
+                corrected.extend([(5,18,before.strip()),(5,19,('Porém Jesus'+after).strip())])
+            else:corrected.append((chap,v,t))
+        verses=corrected
     assert verses and all(ch>=1 and v>=1 and t for ch,v,t in verses),(filename,len(verses))
     maxch=max(ch for ch,v,t in verses)
     db.execute('INSERT INTO books VALUES(?,?,?,?)',(number,title,abbr,maxch))
     db.executemany('INSERT INTO verses VALUES(?,?,?,?)',((number,ch,v,t) for ch,v,t in verses))
     counts.append((title,maxch,len(verses)))
     print(f'{number:02d}. {title:<18} capítulos: {maxch:3d}, versículos: {len(verses):4d}')
+# A edição F4/TR não traz conteúdo textual no marcador Atos 28:29.
+# Texto BLIVRE da edição online citada em FONTE_E_LICENCA.txt.
+db.execute('INSERT INTO verses VALUES(?,?,?,?)',(
+    44,28,29,'E havendo ele dito isto, os judeus foram embora, havendo entre eles grande discussão.'
+))
 db.commit()
 total=db.execute('SELECT COUNT(*) FROM verses').fetchone()[0]
 chapter_count=db.execute('SELECT COUNT(*) FROM (SELECT book_id,chapter FROM verses GROUP BY book_id,chapter)').fetchone()[0]
-assert total>=30000,(total,counts)
+assert total==31102,(total,counts)
+for b,c,maxv in db.execute('SELECT book_id,chapter,MAX(verse) FROM verses GROUP BY book_id,chapter').fetchall():
+    vs={x[0] for x in db.execute('SELECT verse FROM verses WHERE book_id=? AND chapter=?',(b,c)).fetchall()}
+    assert vs==set(range(1,maxv+1)),('Lacuna de versículos',b,c,sorted(set(range(1,maxv+1))-vs))
 assert chapter_count>=1180,chapter_count
 assert db.execute('SELECT COUNT(*) FROM books').fetchone()[0]==66
 j316=db.execute('SELECT text FROM verses WHERE book_id=43 AND chapter=3 AND verse=16').fetchone()
@@ -123,5 +140,6 @@ print('DB bytes:',dbpath.stat().st_size)
   'Copyright © Diego Santos, Mario Sérgio, e Marco Teles,\n'
   'http://sites.google.com/site/biblialivre/ - fevereiro de 2018.\n'
   'Licença Creative Commons Atribuição 3.0 Brasil (CC BY 3.0 BR).\n'
-  'Fonte https://github.com/blivre/BibliaLivre revisão '+REV+'.\n',encoding='utf-8'
+  'Fonte https://github.com/blivre/BibliaLivre revisão '+REV+'.\n'
+  'Notas de preparação: Marcos 5:19 separado de 5:18 do texto-fonte F4; Atos 28:29 da edição BLIVRE consultada em https://macaibagospel.com.br/biblia/blivre/atos/28/29 (e https://www.centraldodia.com.br/biblia/atos/28/).\n',encoding='utf-8'
 )
