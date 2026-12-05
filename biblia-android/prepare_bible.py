@@ -81,7 +81,7 @@ print('Baixando Bíblia Livre (fontes oficiais; licença CC BY 3.0 BR)...')
 req=urllib.request.Request(URL,headers={'User-Agent':'BibliaOfflineLenovo/1.0'})
 with urllib.request.urlopen(req,timeout=110) as resp:
     z=zipfile.ZipFile(io.BytesIO(resp.read()))
-contents={path.filename:path for path in (pathlib.PurePosixPath(k) for k in z.namelist() if '/textos/f4/tr/' in k and k.endswith('.txt'))}
+contents={path.name:path for path in (pathlib.PurePosixPath(k) for k in z.namelist() if '/textos/f4/tr/' in k and k.endswith('.txt'))}
 assert len(contents)==66, ('Esperados 66 arquivos',len(contents))
 dbpath=ASSETS/'biblia.sqlite'
 if dbpath.exists():dbpath.unlink()
