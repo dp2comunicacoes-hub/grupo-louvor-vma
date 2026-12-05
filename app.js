@@ -110,15 +110,19 @@
     } else msg.textContent='Permissão não concedida. Você pode continuar usando o Google Agenda.';
   }).catch(()=>{msg.textContent='Não foi possível ativar neste navegador. Use o Google Agenda.';});
  }
- function showTodaysAlerts(force){
+ async function showTodaysAlerts(force){
   if(document.hidden||!state||!('Notification' in window)||Notification.permission!=='granted'||localStorage.getItem('ad_vma_foreground_alert')!=='1')return;
   const today=brazilToday(),key='ad_vma_foreground_sent_'+today;
   if(!force&&localStorage.getItem(key)==='1')return;
   const items=noticeTodaySummary();if(!items.length)return;
+  const options={body:items.slice(0,4).join(' • '),icon:'./assets/icon-192.png',tag:'vma-'+today};
   try{
-    new Notification('AD Vila Maria Augusta — Hoje',{body:items.slice(0,3).join(' • '),icon:'./assets/icon-192.png',tag:'vma-'+today});
-    localStorage.setItem(key,'1');
-  }catch(e){/* Notifications in foreground are not universally available */}
+   if('serviceWorker' in navigator){const registration=await navigator.serviceWorker.ready;await registration.showNotification('AD Vila Maria Augusta — Hoje',options);}
+   else new Notification('AD Vila Maria Augusta — Hoje',options);
+   localStorage.setItem(key,'1');
+  }catch(e){
+   try{new Notification('AD Vila Maria Augusta — Hoje',options);localStorage.setItem(key,'1');}catch(_){}
+  }
  }
  function pad(n){return String(n).padStart(2,'0');}
  function formatTime(t){return (t||'').replace(':','h')+'min';}
