@@ -1,0 +1,91 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#092443"><title>VMA • Controle do púlpito</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#163655;background:#f1f6fc}*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #6cb3ff;outline-offset:1px}
+#root{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+header{height:58px;min-height:58px;padding:9px 13px;background:white;border-bottom:1px solid #d6e4f3;display:flex;align-items:center;justify-content:space-between;gap:8px}
+header b{font-size:19px}#connect{border:1px solid #bdd4eb;color:#155399;background:#eff5fd;border-radius:10px;padding:9px 12px;font-size:12px;font-weight:750;min-height:40px;white-space:nowrap}
+#connect.online{background:#e0f7e7;color:#17683d;border-color:#a9dfbd}
+#searchbar{display:flex;gap:8px;padding:10px 12px;background:white;border-bottom:1px solid #e0e9f3;min-height:65px}
+#search{min-width:0;flex:1;border:1px solid #bcd3ea;border-radius:10px;padding:12px;font-size:15px;color:#153455}
+#find{border:0;border-radius:10px;background:#1e68bd;color:white;font-weight:700;padding:9px 14px}
+main{min-height:0;flex:1;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px 14px}
+#statusbar{min-height:27px;line-height:27px;font-size:11px;color:#65809a;border-top:1px solid #e0e8f1;background:#f8fbff;padding:0 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#nav{height:70px;min-height:70px;display:grid;grid-template-columns:repeat(4,1fr);padding:5px;background:#092443;gap:4px}
+#nav button{min-width:0;border:0;background:transparent;color:#b3c9e0;border-radius:10px;font-weight:600;font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+#nav button span{font-size:21px}#nav button.active{background:#1d67b8;color:white}
+#backbar{background:white;border-bottom:1px solid #dce7f3;min-height:54px;display:flex;align-items:center;gap:9px;padding:7px 10px}
+#back{border:0;background:#e9f2fb;color:#145391;padding:9px;border-radius:9px;font-weight:700;font-size:13px}
+#readerTitle{font-size:14px;font-weight:700;flex:1;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#reader{min-height:0;flex:1;display:flex;align-items:center;justify-content:center;padding:20px 24px;overflow-y:auto;background:#f0f5fc}
+#readerText{max-height:100%;overflow:auto;white-space:pre-line;font-size:clamp(21px,5.9vw,29px);line-height:1.48;text-align:center;overflow-wrap:anywhere;color:#0c2b4a}
+#transport{height:60px;min-height:60px;background:white;border-top:1px solid #d8e5f2;display:flex;justify-content:center;gap:8px;padding:7px}
+#transport button{min-width:54px;min-height:44px;border-radius:10px;border:1px solid #cbdff0;background:#edf4fb;color:#1b5fab;font-size:23px;font-weight:800}
+#transport button.stop{background:#2065bc;color:white}
+.section-title{font-size:13px;font-weight:750;margin:2px 0 12px}
+.hint{font-size:12px;color:#6d819a;margin:0 0 10px}
+.books{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.book{min-width:0;border:0;border-radius:8px;min-height:63px;color:white;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 0}
+.book strong{font-size:22px;line-height:1}.book small{font-size:7px;white-space:nowrap;max-width:90%;text-overflow:ellipsis;overflow:hidden}
+.numbers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}.numbers button{min-height:60px;border:0;border-radius:9px;background:#457aaf;color:white;font-size:23px;font-weight:750}
+.entry{display:flex;text-align:left;align-items:center;gap:10px;width:100%;min-height:59px;padding:9px 10px;border:1px solid #dce7f3;border-radius:10px;background:#fff;color:#173c63;margin:0 0 7px}
+.entry span.num{flex:0 0 36px;min-height:37px;border-radius:8px;display:grid;place-items:center;color:#1560b4;background:#e8f1fc;font-weight:750}
+.entry .info{flex:1;min-width:0}.entry b{font-size:13px;display:block;line-height:1.35}.entry small{font-size:11px;display:block;color:#6e8299;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.entry .chev{color:#6f93be;font-size:18px}
+#toast{position:fixed;left:15px;right:15px;bottom:88px;color:#fff;background:#122e4d;border-radius:12px;padding:12px 15px;text-align:center;font-size:13px;z-index:10;box-shadow:0 5px 16px #0003;display:none}
+@media (max-width:360px){.book{min-height:58px}.book strong{font-size:19px}.book small{font-size:6px}header b{font-size:17px}}
+</style></head><body><div id="root">
+<header id="header"><b id="title">Bíblia Livre</b><button id="connect" title="Ativar projeção pelo QR Code">▦ Conectar QR</button></header>
+<div id="searchbar"><input id="search" autocomplete="off" placeholder="João 3:16 ou Gênesis 1:1" aria-label="Pesquisar"><button id="find">Buscar</button></div>
+<div id="backbar" hidden><button id="back">← Voltar</button><strong id="readerTitle"></strong></div>
+<main id="list"></main><section id="reader" hidden><div id="readerText"></div></section>
+<div id="statusbar">Consulta disponível offline • Projeção desconectada</div>
+<div id="transport" hidden><button id="prev" title="Anterior">←</button><button id="stop" class="stop" title="Parar a projeção">■</button><button id="next" title="Próximo">→</button></div>
+<nav id="nav"><button data-tab="bible" class="active"><span>▣</span>Bíblia</button><button data-tab="harpa"><span>♫</span>Harpa</button><button data-tab="songs"><span>♪</span>Louvores</button><button data-tab="lessons"><span>▦</span>EBD</button></nav>
+<div id="toast" role="status"></div></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), q=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+let bible=[],harpa=[],content={songs:[],lessons:[]},tab='bible',level='books',book=0,chapter=0,open=null,connected=false,connectionLabel='',waiting=false;
+function hint(t){$('statusbar').textContent=t}
+function toast(t){const x=$('toast');x.textContent=t;x.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>x.style.display='none',3300)}
+function setTab(t){tab=t;level='books';open=null;$('search').value='';document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===t));$('title').textContent={bible:'Bíblia Livre',harpa:'Harpa Cristã',songs:'Louvores',lessons:'Escola Bíblica'}[t];$('search').placeholder={bible:'João 3:16 ou Gênesis 1:1',harpa:'Número ou nome do hino',songs:'Buscar título do louvor',lessons:'Buscar lição da EBD'}[t];render()}
+function resetView(){open=null;$('reader').hidden=true;$('backbar').hidden=true;$('transport').hidden=true;$('header').hidden=false;$('searchbar').hidden=false;$('list').hidden=false;$('nav').hidden=false;render()}
+function render(){if(open)return;const l=$('list');l.innerHTML='';
+ if(tab==='bible')return renderBible(l);
+ const data=items();const term=q($('search').value);const filtered=data.filter(x=>!term||q([x.title,x.text,x.number].join(' ')).includes(term));heading(l,tab==='harpa'?filtered.length+' de 640 hinos':filtered.length+' itens');
+ for(const [i,item] of filtered.entries()){const b=document.createElement('button');b.className='entry';const num=document.createElement('span');num.className='num';num.textContent=tab==='harpa'?(item.number||i+1):(i+1);const info=document.createElement('span');info.className='info';const title=document.createElement('b');title.textContent=item.title;const sub=document.createElement('small');sub.textContent=tab==='harpa'?'Harpa Cristã':String(item.text||'').replace(/\n/g,' ').slice(0,86);info.append(title,sub);const chev=document.createElement('span');chev.className='chev';chev.textContent='›';b.append(num,info,chev);b.onclick=()=>openEntry(item);l.append(b)}
+ if(!filtered.length)heading(l,'Nenhum conteúdo encontrado');
+}
+function heading(root,text){const p=document.createElement('p');p.className='section-title';p.textContent=text;root.append(p)}
+function renderBible(l){const term=$('search').value.trim();const parsed=parseReference(term);if(parsed){book=parsed.book;chapter=parsed.chapter;level='verses';$('search').value=''}
+ if(level==='books'){heading(l,'Escolha um livro');const div=document.createElement('div');div.className='books';bible.forEach((b,i)=>{if(term&&!q(b.name).includes(q(term))&&!q(abbr[i]).includes(q(term)))return;const c=document.createElement('button');c.className='book';c.style.background=color(i);c.innerHTML='<strong>'+abbr[i]+'</strong><small>'+esc(b.name)+'</small>';c.onclick=()=>{book=i;level='chapters';$('search').value='';render()};div.append(c)});l.append(div);return}
+ if(level==='chapters'){heading(l,bible[book].name+' • escolha um capítulo');return renderNumbers(l,bible[book].chapters.length,n=>{chapter=n;level='verses';render()})}
+ heading(l,bible[book].name+' '+(chapter+1)+' • escolha um versículo');renderNumbers(l,bible[book].chapters[chapter].length,n=>openBible(book,chapter,n));
+}
+function renderNumbers(root,total,fn){const div=document.createElement('div');div.className='numbers';for(let i=0;i<total;i++){const b=document.createElement('button');b.textContent=i+1;b.onclick=()=>fn(i);div.append(b)}root.append(div)}
+function color(i){return i<5?'#80512e':i<17?'#df800e':i<22?'#b33232':i<39?'#853a88':i<43?'#3a5195':i<65?'#08805f':'#86aa17'}
+const abbr=['Gn','Êx','Lv','Nm','Dt','Js','Jz','Rt','1Sm','2Sm','1Rs','2Rs','1Cr','2Cr','Ed','Ne','Et','Jó','Sl','Pv','Ec','Ct','Is','Jr','Lm','Ez','Dn','Os','Jl','Am','Ob','Jn','Mq','Na','Hc','Sf','Ag','Zc','Ml','Mt','Mc','Lc','Jo','At','Rm','1Co','2Co','Gl','Ef','Fp','Cl','1Ts','2Ts','1Tm','2Tm','Tt','Fm','Hb','Tg','1Pe','2Pe','1Jo','2Jo','3Jo','Jd','Ap'];
+function parseReference(s){const m=s.trim().match(/^(.+?)\s+(\d+)\s*[:.,]\s*(\d+)$/);if(!m)return null;const i=bible.findIndex((x,j)=>q(x.name)===q(m[1])||q(abbr[j])===q(m[1]));if(i<0||!bible[i].chapters[+m[2]-1]||!bible[i].chapters[+m[2]-1][+m[3]-1])return null;return{book:i,chapter:+m[2]-1,verse:+m[3]-1}}
+function showReader(){ $('reader').hidden=false;$('backbar').hidden=false;$('transport').hidden=false;$('header').hidden=true;$('searchbar').hidden=true;$('list').hidden=true;$('nav').hidden=true;updateReader()}
+function updateReader(){if(!open)return;if(open.tab==='bible'){$('readerTitle').textContent=bible[open.book].name+' '+(open.chapter+1)+':'+(open.verse+1);$('readerText').textContent=bible[open.book].chapters[open.chapter][open.verse];return}
+ $('readerTitle').textContent=open.title+' • '+(open.index+1)+'/'+open.slides.length;$('readerText').textContent=open.slides[open.index]||''}
+function openBible(b,c,v){open={tab:'bible',book:b,chapter:c,verse:v};showReader();sendSelection()}
+function textSlides(raw){return String(raw||'').replace(/\r/g,'').split(/\n\s*\n/g).map(x=>x.trim()).filter(Boolean)}
+function items(){if(tab==='harpa')return harpa;return tab==='songs'?content.songs:content.lessons}
+function openEntry(item){const text=item.lyrics??item.text??'';const slides=Array.isArray(item.slides)?item.slides.map(x=>typeof x==='string'?x:(x.text||x.title||'')).filter(Boolean):textSlides(text);open={tab,id:item.id,title:item.title,number:item.number,index:0,slides:slides.length?slides:['Sem texto cadastrado']};showReader();sendSelection()}
+function move(delta){if(!open)return;if(open.tab==='bible'){let {book:b,chapter:c,verse:v}=open;v+=delta;while(v<0||v>=bible[b].chapters[c].length){if(v<0){c--;if(c<0){b--;if(b<0){toast('Início da Bíblia');return}c=bible[b].chapters.length-1}v=bible[b].chapters[c].length-1}else{v-=bible[b].chapters[c].length;c++;if(c>=bible[b].chapters.length){b++;if(b>=bible.length){toast('Fim da Bíblia');return}c=0}}}Object.assign(open,{book:b,chapter:c,verse:v});sendSelection()}else{const i=open.index+delta;if(i<0||i>=open.slides.length)return;open.index=i;sendSelection()}updateReader()}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+function search(){if(open)return;const query=$('search').value.trim();if(tab==='bible'){const x=parseReference(query);if(x){openBible(x.book,x.chapter,x.verse);return}render()}else{const data=items(),hit=data.find(x=>q(String(x.number||''))===q(query)||q(x.title)===q(query));if(hit){openEntry(hit);return}render()}}
+$('find').onclick=search;$('search').onkeydown=e=>{if(e.key==='Enter')search()};
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+$('back').onclick=()=>{resetView()};
+$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
+$('stop').onclick=()=>{remoteCommand({action:'stop'});toast(connected?'Parada enviada ao telão':'Sem projeção conectada')};
+$('connect').onclick=()=>{if(!window.VMAAndroid){toast('Leitor de QR Code indisponível');return}window.VMAAndroid.scanQRCode()};
+function sendSelection(){if(!connected||!open)return;let data={action:'select',tab:open.tab};if(open.tab==='bible'){data.book=open.book;data.chapter=open.chapter;data.verse=open.verse}else{data.id=open.id||'';data.number=open.number||'';data.query=open.title;data.slideIndex=open.index}remoteCommand(data)}
+function remoteCommand(command){if(!connected||!window.VMAAndroid)return;window.VMAAndroid.sendCommand(JSON.stringify(command))}
+window.onRemoteReady=function(message){let data=typeof message==='string'?JSON.parse(message):message;connected=!!data.connected;connectionLabel=String(data.label||'');$('connect').classList.toggle('online',connected);$('connect').textContent=connected?'● Conectado':'▦ Conectar QR';hint(connected?'Conectado ao notebook • '+connectionLabel:'Consulta disponível offline • Projeção desconectada');if(data.data&&typeof data.data==='object'){const incoming=data.data.value||data.data;const songs=incoming.songs,lessons=incoming.lessons||incoming.ebd;if(Array.isArray(songs))content.songs=songs.map(s=>({...s,text:s.text||s.lyrics||''}));if(Array.isArray(lessons))content.lessons=lessons;try{localStorage.setItem('vma_conteudo_sincronizado',JSON.stringify(content))}catch{}if(!open)render()}if(connected&&open)sendSelection()};
+window.onRemoteFeedback=function(json){try{const x=typeof json==='string'?JSON.parse(json):json;if(!x.ok){if(x.disconnected){connected=false;$('connect').classList.remove('online');$('connect').textContent='▦ Conectar QR';hint('Wi-Fi desconectado • consulta offline disponível')}toast(x.error||'Não foi possível enviar a projeção')}}catch{}};
+window.onQrScanned=function(url){hint('Conectando ao notebook...')};
+const fn={async ready(){try{[bible,harpa,content]=await Promise.all(['biblia.json','harpa.json','initial.json'].map(async s=>{const r=await fetch(s,{cache:'force-cache'});if(!r.ok)throw Error(s+' indisponível');return r.json()}));if(!Array.isArray(bible)||bible.length!==66||!Array.isArray(harpa)||harpa.length!==640)throw Error('Conteúdo incompleto');const saved=localStorage.getItem('vma_conteudo_sincronizado');if(saved){try{const c=JSON.parse(saved);if(Array.isArray(c.songs)&&Array.isArray(c.lessons))content=c}catch{}}setTab('bible');hint('66 livros • 640 hinos • leitura offline disponível')}catch(e){heading($('list'),'Falha ao abrir dados offline: '+e.message);hint('Dados indisponíveis')}}};
+fn.ready();
+</script></body></html>
