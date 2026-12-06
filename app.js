@@ -7,7 +7,7 @@
  const WEEK=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
  const MONTH=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
  let state=null, toastTimer=null, installPrompt=null, lastFetch=0, soundActivated=false;
- let agendaArea='vma',agendaMonth='semana',noticeMonth='todos',birthdayView='semana',birthdayMonth='';
+ let agendaArea='vma',agendaMonth='semana',noticeMonth='todos',birthdayMonth='';
  const escapeHtml=s=>String(s==null?'':s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  const validConfig=x=>!!(x&&x.church&&typeof x.church.pixKey==='string'&&Array.isArray(x.services)&&Array.isArray(x.notices)&&Array.isArray(x.events));
  const $set=(id,text)=>{const el=$(id);if(el)el.textContent=String(text||'');};
@@ -107,11 +107,12 @@
  function renderToday(){
   const box=$('todayPanel');if(!box||!state)return;
   const items=todayItems();
-  if(!items.length){box.classList.add('hidden');box.innerHTML='';return;}
+  if(!items.length){box.classList.add('hidden');box.innerHTML='';const section=$('todaySection');if(section)section.classList.add('hidden');return;}
   const today=brazilToday();
   const dow=WEEK[new Date(today+'T12:00:00Z').getUTCDay()];
   const label=x=>x.area==='sede'?'Sede':x.area==='aniversarios'?'Aniversariante':'Vila Maria Augusta';
   box.classList.remove('hidden');
+  const section=$('todaySection');if(section)section.classList.remove('hidden');
   box.innerHTML='<div class="today-heading"><span class="today-eyebrow">🔔 HOJE, '+escapeHtml(dow.toUpperCase())+' · '+escapeHtml(shortDate(today))+'</span><h2>Programação de hoje</h2><p>Confira os horários e compromissos da igreja.</p></div><div class="today-items">'+items.map(x=>'<div class="today-item"><span class="today-time">'+(x.time?escapeHtml(prettyTime(x.time)):'Hoje')+'</span><span class="today-info"><strong>'+escapeHtml(x.title||'Compromisso')+'</strong><small>'+escapeHtml(label(x))+'</small></span></div>').join('')+'</div>';
  }
  function noticeTodaySummary(){return todayItems().map(x=>(x.time?x.title+' às '+prettyTime(x.time):x.title));}
@@ -245,28 +246,17 @@
  }
  function renderHomeBirthdays(){
   if(!state)return;
-  const w=currentWeekRange(),n=nowBrazil(),current=localDate(n.y,n.mo,1).slice(0,7);
-  const permitted=['2026-12'];for(let m=1;m<=12;m++)permitted.push(localDate(2027,m,1).slice(0,7));
-  if(!permitted.includes(birthdayMonth))birthdayMonth=permitted.includes(current)?current:permitted[permitted.length-1];
-  const [year,month]=birthdayMonth.split('-').map(Number);
-  const last=new Date(Date.UTC(year,month,0)).getUTCDate();
-  const week=birthdayEntries(w.start,w.end),monthly=birthdayEntries(birthdayMonth+'-01',birthdayMonth+'-'+pad(last));
-  const inWeek=birthdayView==='semana';
-  const tabs=document.querySelectorAll('[data-birthday-view]');
-  tabs.forEach(btn=>{
-   const selected=btn.dataset.birthdayView===birthdayView;
-   btn.classList.toggle('selected',selected);
-   btn.setAttribute('aria-pressed',String(selected));
-  });
+  const n=nowBrazil(),current=localDate(n.y,n.mo,1).slice(0,7);
+  const permitted=['2026-12'];for(let month=1;month<=12;month++)permitted.push(localDate(2027,month,1).slice(0,7));
+  if(!permitted.includes(birthdayMonth))birthdayMonth=permitted.includes(current)?current:permitted[0];
+  const [year,month]=birthdayMonth.split('-').map(Number),last=new Date(Date.UTC(year,month,0)).getUTCDate();
+  const monthly=birthdayEntries(birthdayMonth+'-01',birthdayMonth+'-'+pad(last));
   const picker=$('birthdayMonth');
   if(picker){picker.innerHTML=makeMonthOptions(birthdayMonth,false);picker.value=birthdayMonth;}
-  if($('birthdayMonthTools'))$('birthdayMonthTools').classList.toggle('hidden',inWeek);
-  if($('birthdaysWeek'))$('birthdaysWeek').classList.toggle('hidden',!inWeek);
-  if($('birthdaysMonth'))$('birthdaysMonth').classList.toggle('hidden',inWeek);
-  $set('birthdayPeriodCaption',inWeek?'De '+shortDate(w.start)+' a '+shortDate(w.end):'Aniversariantes de '+monthLabel(birthdayMonth));
+  $set('birthdayPeriodCaption','Aniversariantes de '+monthLabel(birthdayMonth));
   const item=b=>'<div class="birthday-row"><span class="birthday-day">'+escapeHtml(shortDate(b.date).slice(0,5))+'</span><strong>'+escapeHtml(b.name)+'</strong></div>';
-  if($('birthdaysWeek'))$('birthdaysWeek').innerHTML=week.length?week.map(item).join(''):'<div class="empty-card">Nenhum aniversariante nesta semana.</div>';
-  if($('birthdaysMonth'))$('birthdaysMonth').innerHTML=monthly.length?monthly.map(item).join(''):'<div class="empty-card">Nenhum aniversariante neste mês.</div>';
+  const el=$('birthdaysMonth');
+  if(el)el.innerHTML=monthly.length?monthly.map(item).join(''):'<div class="empty-card">Nenhum aniversariante neste mês.</div>';
  }
  function renderEvents(){
   if(!state)return;
@@ -279,9 +269,6 @@
   $set('agendaPeriodCaption',period.weekly?'Programação de '+shortDate(period.start)+' a '+shortDate(period.end):'Programação de '+monthLabel(agendaMonth));
   document.querySelectorAll('[data-area]').forEach(btn=>btn.classList.toggle('selected',btn.dataset.area===agendaArea));
   const all=[];
-  if(agendaArea==='vma'){
-   for(const s of allServices())for(const month of period.months)all.push(...occurInMonth(s,month));
-  }
   for(const ev of state.events||[]){
    if(ev.active===false)continue;
    const area=ev.area==='sede'?'sede':'vma';
@@ -329,12 +316,12 @@
 
  function setNav(id){document.querySelectorAll('.nav-item').forEach(a=>a.classList.toggle('current',a.dataset.nav===id));}
  function init(){
-  document.addEventListener('click',ev=>{const birthdayTab=ev.target.closest('[data-birthday-view]');if(birthdayTab){birthdayView=birthdayTab.dataset.birthdayView;renderHomeBirthdays();return;}const area=ev.target.closest('[data-area]');if(area){agendaArea=area.dataset.area;agendaMonth='semana';renderEvents();return;}const a=ev.target.closest('[data-nav]');if(a)setNav(a.dataset.nav);maybeChimeToday();});
+  document.addEventListener('click',ev=>{const area=ev.target.closest('[data-area]');if(area){agendaArea=area.dataset.area;agendaMonth='semana';renderEvents();return;}const a=ev.target.closest('[data-nav]');if(a)setNav(a.dataset.nav);maybeChimeToday();});
   $('copyPix').addEventListener('click',()=>copyText(state.church.pixKey).then(()=>toast('Chave Pix copiada. Confira o beneficiário no banco.')).catch(()=>toast('Não foi possível copiar. Selecione a chave manualmente.')));
   $('copyFullPix').addEventListener('click',()=>{const v=pixCode(state.church);if(v)copyText(v).then(()=>toast('Código Pix Copia e Cola copiado. Confirme os dados no banco.')).catch(()=>toast('Não foi possível copiar automaticamente.'));});
   $('closeDialog').addEventListener('click',()=>$('installDialog').close());
   $('agendaMonth').addEventListener('change',e=>{agendaMonth=e.target.value;renderEvents();});
-  $('birthdayMonth').addEventListener('change',e=>{birthdayMonth=e.target.value;birthdayView='mes';renderHomeBirthdays();});
+  $('birthdayMonth').addEventListener('change',e=>{birthdayMonth=e.target.value;renderHomeBirthdays();});
   $('enableAlerts').addEventListener('click',requestAppAlerts);
   $('testAlertSound').addEventListener('click',()=>{soundActivated=true;playReminderTone();toast('Som de teste reproduzido (se o aparelho permitir áudio).');});
   document.addEventListener('pointerdown',()=>{soundActivated=true;}, {passive:true});
