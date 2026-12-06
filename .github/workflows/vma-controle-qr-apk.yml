@@ -1,4 +1,4 @@
-name: VMA Controle do Pulpito - gerar APK Android
+name: VMA Controle 2.0 - APK Android offline
 on:
   push:
     branches: [vma-controle-android-qr-20261206]
@@ -9,7 +9,7 @@ on:
 jobs:
   apk:
     runs-on: ubuntu-22.04
-    timeout-minutes: 30
+    timeout-minutes: 35
     permissions:
       contents: read
     steps:
@@ -20,7 +20,6 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Android SDK 34
-        shell: bash
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-34' 'build-tools;34.0.0'
@@ -28,20 +27,54 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - name: Compilar aplicativo de controle Android
-        working-directory: vma-android
-        run: gradle :app:assembleDebug --no-daemon --stacktrace
-      - name: Conferir APK instalavel
+      - name: Empacotar Biblia Livre e Harpa originais para consulta sem internet
         shell: bash
         run: |
-          set -e
-          test -s vma-android/app/build/outputs/apk/debug/app-debug.apk
-          ls -lh vma-android/app/build/outputs/apk/debug/app-debug.apk
-          sha256sum vma-android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Entregar APK compilado
+          set -euo pipefail
+          cd vma-android/app/src/main/assets
+          curl -fLsS --retry 3 --max-time 90 'https://worship-screen-studio-html.vercel.app/biblia.json.gz' -o biblia.json.gz
+          gzip -dc biblia.json.gz > biblia.json
+          curl -fLsS --retry 3 --max-time 90 'https://worship-screen-studio-html.vercel.app/harpa.json' -o harpa.json
+          python3 - <<'PY'
+          import json,pathlib
+          root=pathlib.Path(".")
+          bible=json.loads((root/"biblia.json").read_text())
+          harpa=json.loads((root/"harpa.json").read_text())
+          data=json.loads((root/"initial.json").read_text())
+          assert len(bible)==66 and sum(len(b['chapters']) for b in bible)==1189
+          assert len(harpa)==640
+          assert len(data.get('songs',[]))>=5 and len(data.get('lessons',[]))>=1
+          print('VMA offline: 66 livros, 1189 capitulos, 640 hinos, louvores e EBD.')
+          PY
+          test -s index.html
+      - name: Assinar APK release sem modo debug
+        shell: bash
+        run: |
+          set -euo pipefail
+          STOREPASS="$(openssl rand -hex 20)"
+          KEYPASS="$STOREPASS"
+          KEYSTORE="$GITHUB_WORKSPACE/vma-android/release-keystore.jks"
+          keytool -genkeypair -keystore "$KEYSTORE" -alias vma -keyalg RSA -keysize 3072 -validity 7300 -dname 'CN=VMA Controle do Pulpito, OU=Projecao, O=Vila Maria Augusta, C=BR' -storepass "$STOREPASS" -keypass "$KEYPASS" -noprompt >/dev/null 2>&1
+          echo "VMA_KEYSTORE_FILE=$KEYSTORE" >> "$GITHUB_ENV"
+          echo "VMA_STORE_PASSWORD=$STOREPASS" >> "$GITHUB_ENV"
+          echo "VMA_KEY_PASSWORD=$KEYPASS" >> "$GITHUB_ENV"
+      - name: Compilar APK release
+        working-directory: vma-android
+        run: gradle :app:assembleRelease --no-daemon --stacktrace
+      - name: Verificar APK e assinatura
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=vma-android/app/build/outputs/apk/release/app-release.apk
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK" | head -n 8
+          ls -lh "$APK"
+          sha256sum "$APK"
+      - name: Publicar APK para instalacao direta
         uses: actions/upload-artifact@v4
         with:
-          name: VMA-Controle-QR-Android-APK
-          path: vma-android/app/build/outputs/apk/debug/app-debug.apk
+          name: VMA-Controle-2.0-Offline-APK
+          path: vma-android/app/build/outputs/apk/release/app-release.apk
           retention-days: 30
           if-no-files-found: error
