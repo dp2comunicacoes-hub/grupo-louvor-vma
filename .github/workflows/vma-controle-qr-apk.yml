@@ -1,0 +1,47 @@
+name: VMA Controle do Pulpito - gerar APK Android
+on:
+  push:
+    branches: [vma-controle-android-qr-20261206]
+    paths:
+      - 'vma-android/**'
+      - '.github/workflows/vma-controle-qr-apk.yml'
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Android SDK 34
+        shell: bash
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-34' 'build-tools;34.0.0'
+      - name: Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Compilar aplicativo de controle Android
+        working-directory: vma-android
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+      - name: Conferir APK instalavel
+        shell: bash
+        run: |
+          set -e
+          test -s vma-android/app/build/outputs/apk/debug/app-debug.apk
+          ls -lh vma-android/app/build/outputs/apk/debug/app-debug.apk
+          sha256sum vma-android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Entregar APK compilado
+        uses: actions/upload-artifact@v4
+        with:
+          name: VMA-Controle-QR-Android-APK
+          path: vma-android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
+          if-no-files-found: error
