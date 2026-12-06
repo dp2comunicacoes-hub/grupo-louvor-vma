@@ -323,7 +323,6 @@
   $('agendaMonth').addEventListener('change',e=>{agendaMonth=e.target.value;renderEvents();});
   $('birthdayMonth').addEventListener('change',e=>{birthdayMonth=e.target.value;renderHomeBirthdays();});
   $('enableAlerts').addEventListener('click',requestAppAlerts);
-  $('testAlertSound').addEventListener('click',()=>{soundActivated=true;playReminderTone();toast('Som de teste reproduzido (se o aparelho permitir áudio).');});
   document.addEventListener('pointerdown',()=>{soundActivated=true;}, {passive:true});
   document.addEventListener('keydown',()=>{soundActivated=true;});
   $('installBtn').addEventListener('click',()=>{if(installPrompt){installPrompt.prompt();installPrompt.userChoice.finally(()=>installPrompt=null);}else $('installDialog').showModal();});
