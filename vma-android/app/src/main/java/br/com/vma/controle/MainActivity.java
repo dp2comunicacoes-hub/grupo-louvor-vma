@@ -20,6 +20,7 @@ import androidx.webkit.WebViewAssetLoader;
 import com.google.zxing.integration.android.IntentIntegrator;
 import com.google.zxing.integration.android.IntentResult;
 import java.io.InputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.InetAddress;
@@ -190,7 +191,11 @@ public class MainActivity extends Activity {
             InputStream raw = status >= 400 ? conn.getErrorStream() : conn.getInputStream();
             if (raw == null) throw new Exception("Servidor respondeu HTTP "+status);
             String text;
-            try(InputStream in=raw){text=new String(in.readAllBytes(), StandardCharsets.UTF_8);}
+            try(InputStream in=raw; ByteArrayOutputStream buffer=new ByteArrayOutputStream()) {
+                byte[] chunk=new byte[8192];int n;
+                while((n=in.read(chunk))!=-1)buffer.write(chunk,0,n);
+                text=new String(buffer.toByteArray(), StandardCharsets.UTF_8);
+            }
             JSONObject obj = new JSONObject(text);
             if(status>=400)throw new Exception(obj.optString("error","HTTP "+status));
             return obj;
@@ -223,8 +228,8 @@ public class MainActivity extends Activity {
                 }
                 feedback.put("ok",true);
             } catch(Exception e){
-                feedback.put("ok",false);
-                feedback.put("error",e.getMessage());
+                try {feedback.put("ok",false);feedback.put("error",e.getMessage());}
+                catch(Exception ignored){}
             }
             js("window.onRemoteFeedback("+feedback.toString()+")");
         });
