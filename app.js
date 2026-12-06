@@ -278,7 +278,7 @@
   const el=$('events');
   const filtered=all.filter(e=>e.date<=period.end&&String(e.endDate||e.date)>=period.start);
   filtered.sort((a,b)=>(a.date+' '+(a.time||'')).localeCompare(b.date+' '+(b.time||'')));
-  if(!filtered.length){el.innerHTML='<div class="empty-card">Nenhuma programação '+(period.weekly?'nesta semana':'neste mês')+' para '+(agendaArea==='sede'?'a Sede':'Vila Maria Augusta')+'. Selecione outro período para consultar.</div>';return;}
+  if(!filtered.length){el.innerHTML='<div class="empty-card">Nenhum evento especial cadastrado '+(period.weekly?'nesta semana':'neste mês')+' para '+(agendaArea==='sede'?'a Sede.':'Vila Maria Augusta. Os cultos regulares aparecem somente em Cultos da semana.')+'</div>';return;}
   el.innerHTML=filtered.map(ev=>'<article class="event-card agenda-card"><div class="event-date">'+escapeHtml(shortDate(ev.date))+(ev.endDate?' até '+escapeHtml(shortDate(ev.endDate)):'')+(ev.time?' · '+escapeHtml(prettyTime(ev.time)):'')+'</div><span class="agenda-area '+escapeHtml(ev.area)+'">'+(ev.area==='sede'?'SEDE':'VILA MARIA AUGUSTA')+'</span><h3>'+escapeHtml(ev.title||'Evento')+'</h3>'+(ev.body?'<p>'+escapeHtml(ev.body)+'</p>':'')+'</article>').join('');
  }
  function maskPix(k){const digits=String(k||'').replace(/\D/g,'');return digits.length===14?digits.slice(0,2)+'.'+digits.slice(2,5)+'.'+digits.slice(5,8)+'/'+digits.slice(8,12)+'-'+digits.slice(12):k;}
