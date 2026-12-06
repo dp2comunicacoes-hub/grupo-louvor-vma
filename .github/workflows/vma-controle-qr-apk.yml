@@ -34,6 +34,7 @@ jobs:
           cd vma-android/app/src/main/assets
           curl -fLsS --retry 3 --max-time 90 'https://worship-screen-studio-html.vercel.app/biblia.json.gz' -o biblia.json.gz
           gzip -dc biblia.json.gz > biblia.json
+          rm biblia.json.gz
           curl -fLsS --retry 3 --max-time 90 'https://worship-screen-studio-html.vercel.app/harpa.json' -o harpa.json
           python3 - <<'PY'
           import json,pathlib
